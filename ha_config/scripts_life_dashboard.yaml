@@ -1,0 +1,95 @@
+
+ld_noter_evenement:
+  alias: "Mémoire de vie : noter ce que j'ai fait"
+  description: >-
+    Enregistre dans la mémoire de vie de l'utilisateur qu'il VIENT DE FAIRE une action
+    domestique ou personnelle (changer les draps, passer l'aspirateur, séance de sport,
+    arroser les plantes...). À utiliser quand l'utilisateur dit « j'ai changé les draps »,
+    « j'ai fait du sport », « j'ai passé l'aspirateur ». Ne PAS utiliser pour poser une
+    question (pour « c'est quand la dernière fois... », utiliser le script de recherche).
+    Réponds ensuite avec le champ « message » renvoyé, de façon brève.
+  mode: queued
+  fields:
+    action:
+      name: Action
+      description: >-
+        Ce que l'utilisateur a fait, en quelques mots, sans le « j'ai » :
+        « changé les draps », « séance de sport », « passé l'aspirateur ».
+      example: "changer les draps"
+      required: true
+      selector:
+        text:
+    note:
+      name: Note
+      description: Précision facultative (durée, détail). Laisser vide sinon.
+      example: "45 minutes"
+      required: false
+      selector:
+        text:
+    date:
+      name: Date
+      description: >-
+        Date réelle de l'action au format AAAA-MM-JJ, SEULEMENT si ce n'était pas
+        aujourd'hui (« hier », « samedi dernier » : calcule la date). Laisser vide
+        si c'est fait aujourd'hui.
+      example: "2026-12-14"
+      required: false
+      selector:
+        text:
+  sequence:
+    - action: rest_command.ld_add_event
+      data:
+        action: "{{ action }}"
+        note: "{{ note | default(none) }}"
+        date: "{{ date | default(none) }}"
+      response_variable: r
+    - variables:
+        result: "{{ r.content }}"
+    - stop: "ok"
+      response_variable: result
+
+ld_derniere_fois:
+  alias: "Mémoire de vie : dernière fois que j'ai fait"
+  description: >-
+    Cherche dans la mémoire de vie de l'utilisateur QUAND il a fait une chose pour la
+    dernière fois. À utiliser pour « c'est quand la dernière fois que j'ai changé les
+    draps ? », « depuis quand je n'ai pas passé l'aspirateur ? ». Renvoie la date et le
+    nombre de jours (days_ago) ; la recherche tolère les synonymes et les fautes.
+    Réponds avec le champ « message », ou dis que tu n'as aucune trace si found est faux.
+  mode: queued
+  fields:
+    action:
+      name: Action recherchée
+      description: >-
+        La chose dont l'utilisateur veut connaître la dernière fois, en quelques mots :
+        « draps », « aspirateur », « sport ».
+      example: "changer les draps"
+      required: true
+      selector:
+        text:
+  sequence:
+    - action: rest_command.ld_last
+      data:
+        q: "{{ action }}"
+      response_variable: r
+    - variables:
+        result: "{{ r.content }}"
+    - stop: "ok"
+      response_variable: result
+
+ld_resume_journee:
+  alias: "Mémoire de vie : résumé de ma journée"
+  description: >-
+    Donne le résumé de la journée de l'utilisateur : ce qu'il a fait aujourd'hui, ses
+    mesures (sommeil, poids, calories), ses tâches à faire et ses tâches récurrentes en
+    retard. À utiliser pour « résume ma journée », « qu'est-ce que j'ai fait
+    aujourd'hui », « qu'est-ce qui me reste à faire ». Réponds en reformulant « message »
+    de façon naturelle et brève.
+  mode: queued
+  sequence:
+    - action: rest_command.ld_summary
+      response_variable: r
+    - variables:
+        result: "{{ r.content }}"
+    - stop: "ok"
+      response_variable: result

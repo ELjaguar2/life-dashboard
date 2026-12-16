@@ -1,0 +1,25 @@
+# Life Dashboard : commandes REST appelées par les scripts (jeton dans secrets.yaml : ld_auth)
+ld_add_event:
+  url: "http://local-life-dashboard:8099/api/events"
+  method: post
+  headers:
+    authorization: !secret ld_auth
+  content_type: "application/json"
+  payload: >-
+    {{ dict(action=action, note=note|default(none), value=value|default(none),
+            date=date|default(none), source="voice") | tojson }}
+  timeout: 10
+
+ld_last:
+  url: "http://local-life-dashboard:8099/api/last?q={{ q | urlencode }}"
+  method: get
+  headers:
+    authorization: !secret ld_auth
+  timeout: 10
+
+ld_summary:
+  url: "http://local-life-dashboard:8099/api/summary"
+  method: get
+  headers:
+    authorization: !secret ld_auth
+  timeout: 10
