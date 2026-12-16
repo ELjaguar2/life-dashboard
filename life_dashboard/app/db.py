@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS mission_steps(
 
 DEFAULT_CONFIG = {
     "calories_goal": "2000", "sleep_goal_h": "8", "streak_window": "7",
-    "w_sleep": "30", "w_goals": "30", "w_tasks": "25", "w_regularity": "15",
+    "demo": "1", "weather_entity": "", "w_sleep": "30", "w_goals": "30", "w_tasks": "25", "w_regularity": "15",
 }
 
 def connect():

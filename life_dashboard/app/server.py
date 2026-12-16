@@ -1,7 +1,7 @@
 import os, json, secrets, datetime, hmac, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
-import db, api, crud
+import db, api, crud, views, render
 
 PORT = int(os.environ.get("LD_PORT", "8099"))
 OPTIONS = "/data/options.json"
@@ -80,12 +80,10 @@ class H(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         if path == "/health":
             return self._send(200, {"ok": True})
-        if path == "/" and method == "GET":
-            c = db.connect()
-            try:
-                return self._send(200, PAGE % {"message": api.summary(c)["message"]}, "text/html")
-            finally:
-                c.close()
+        if method == "GET" and path in ("/", "/saisie"):
+            return self._page(path, q)
+        if method == "POST" and path.startswith("/do/"):
+            return self._action(path[4:])
         if not path.startswith("/api/"):
             return self._send(404, {"error": "introuvable"})
         if not self._authorized():
@@ -96,6 +94,61 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, r)
         except api.ApiError as e:
             return self._send(e.code, {"error": e.msg})
+        finally:
+            c.close()
+    MSG = {"task": "Tâche faite, bravo !", "event": "C'est noté.", "metric": "Mesure enregistrée.",
+           "demo": "Mode démo : rien n'a été enregistré.", "demo_on": "Mode démo activé.", "demo_off": "Mode démo désactivé.",
+           "err": "Saisie non valide."}
+    def _redirect(self, to):
+        self.send_response(303); self.send_header("Location", to); self.send_header("Content-Length", "0")
+        self.end_headers()
+    def _page(self, path, q):
+        c = db.connect()
+        try:
+            v = views.get(c); msg = self.MSG.get(q.get("m", ""), "")
+            if path == "/":
+                return self._send(200, render.dashboard(v, msg), "text/html")
+            acts, seen = [], set()
+            for r in c.execute("SELECT action, name FROM recurring WHERE active=1 ORDER BY every_days"):
+                acts.append((r[0], r[1])); seen.add(r[0])
+            for r in c.execute("SELECT action FROM events GROUP BY action ORDER BY COUNT(*) DESC LIMIT 12"):
+                if r[0] not in seen and len(acts) < 12: acts.append((r[0], r[0].capitalize()))
+            if v["demo"] and not acts:
+                acts = [("changer les draps", "Draps"), ("sport", "Sport"), ("aspirateur", "Aspirateur"), ("plantes", "Plantes")]
+            lw = v["weight"]["last"] if v["weight"]["last"] else None
+            return self._send(200, render.saisie(v, acts, lw, msg), "text/html")
+        finally:
+            c.close()
+    def _action(self, what):
+        n = int(self.headers.get("Content-Length") or 0)
+        form = {k: v[0] for k, v in parse_qs(self.rfile.read(min(n, 5000)).decode("utf-8", "replace")).items()}
+        c = db.connect()
+        try:
+            if what == "demo":
+                on = form.get("state") == "on"
+                c.execute("INSERT OR REPLACE INTO config(key,value) VALUES('demo',?)", ("1" if on else "0",)); c.commit()
+                return self._redirect("../?m=" + ("demo_on" if on else "demo_off"))
+            back = "../saisie" if what in ("event", "metric") else "../"
+            if views.is_demo(c):
+                return self._redirect(back + "?m=demo")
+            try:
+                if what.startswith("task/") and what.endswith("/done"):
+                    crud.handle(c, "POST", ["tasks", what.split("/")[1], "done"], {}, lambda: {}); code = "task"
+                elif what == "event":
+                    b = {"action": form.get("action", ""), "source": "dashboard"}
+                    api.add_event(c, b); code = "event"
+                elif what == "metric":
+                    b = {"kind": form.get("kind"), "value": form.get("value") or None, "source": "dashboard"}
+                    if form.get("bed"): b["bed"], b["wake"] = form.get("bed"), form.get("wake")
+                    if form.get("add") and b["value"] is not None:
+                        old = c.execute("SELECT value FROM metrics WHERE kind=? AND day=?", (b["kind"], api.today().isoformat())).fetchone()
+                        b["value"] = float(b["value"]) + (old[0] if old else 0)
+                    crud._put_metric(c, b); code = "metric"
+                else:
+                    code = "err"
+            except (api.ApiError, ValueError):
+                code = "err"
+            return self._redirect(back + "?m=" + code)
         finally:
             c.close()
     def _dispatch(self, c, method, p, q):
