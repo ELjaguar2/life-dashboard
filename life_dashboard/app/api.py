@@ -126,14 +126,26 @@ def summary(c):
     met = {r["kind"]: r["value"] for r in c.execute("SELECT kind, value FROM metrics WHERE day=?", (d,))}
     late = overdue(c)
     parts = ["Aujourd'hui, %s." % date_fr(today())]
-    parts.append("Fait : %s." % ", ".join(e["action"] for e in ev) if ev else "Rien d'enregistré pour l'instant.")
+    if ev:
+        cnt = {}
+        for e in ev: cnt[e["action"]] = cnt.get(e["action"], 0) + 1
+        parts.append("Fait : %s." % ", ".join(a if n == 1 else "%s (%d fois)" % (a, n) for a, n in cnt.items()))
+    else:
+        parts.append("Rien d'enregistré pour l'instant.")
     if met.get("sleep_h") is not None: parts.append("Sommeil : %s h." % ("%g" % met["sleep_h"]))
     if met.get("weight") is not None: parts.append("Poids : %s kg." % ("%g" % met["weight"]))
     if met.get("calories") is not None: parts.append("Calories : %d." % met["calories"])
     if tasks_open: parts.append("%s à faire : %s." % (_plural(len(tasks_open), "tâche"), ", ".join(tasks_open[:5])))
     if tasks_done: parts.append("%s terminée%s." % (_plural(tasks_done, "tâche"), "s" if tasks_done > 1 else ""))
+    import crud
+    goals = [crud._goal(c, g) for g in c.execute("SELECT * FROM goals WHERE active=1")]
+    if goals: parts.append("Objectifs : %s." % ", ".join(
+        "%s %s sur %s" % (g["name"], "%g" % (g["progress"]["value"] or 0), "%g" % g["target"]) for g in goals))
+    miss = [crud._mission(c, m) for m in c.execute("SELECT * FROM missions WHERE status='active'")]
+    if miss: parts.append("Missions : %s." % ", ".join(
+        "%s à %d %%" % (m["name"], m["progress"]["pct"]) for m in miss))
     if late: parts.append("En retard : %s." % ", ".join(
         "%s (%s)" % (x["name"], "jamais fait" if x["days_since"] is None else "il y a %s" % _plural(x["days_since"], "jour"))
         for x in late[:4]))
     return {"day": d, "events": ev, "metrics": met, "tasks_open": tasks_open,
-            "tasks_done_today": tasks_done, "overdue": late, "message": " ".join(parts)}
+            "tasks_done_today": tasks_done, "overdue": late, "goals": goals, "missions": miss, "message": " ".join(parts)}

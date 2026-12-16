@@ -1,9 +1,9 @@
 import os, json, secrets, datetime, hmac, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
-import db, api
+import db, api, crud
 
-PORT = 8099
+PORT = int(os.environ.get("LD_PORT", "8099"))
 OPTIONS = "/data/options.json"
 INGRESS_IP = "172.30.32.2"
 
@@ -48,7 +48,7 @@ h1{font-weight:200;font-size:40px}p{font-size:22px;opacity:.85}</style></head><b
 <h1>Life Dashboard</h1><p>%(message)s</p></body></html>"""
 
 class H(BaseHTTPRequestHandler):
-    server_version = "LD/0.2"
+    server_version = "LD/0.3"
     def log_message(self, *a):
         pass
     def _send(self, code, body, ctype="application/json"):
@@ -105,9 +105,13 @@ class H(BaseHTTPRequestHandler):
         if p == "last" and method == "GET": return api.last_time(c, q)
         if p == "alias" and method == "POST": return api.add_alias(c, self._body())
         if p == "summary" and method == "GET": return api.summary(c)
+        r = crud.handle(c, method, p.split("/"), q, self._body)
+        if r is not None: return r
         raise api.ApiError(404, "route inconnue : %s %s" % (method, p))
     def do_GET(self): self._route("GET")
     def do_POST(self): self._route("POST")
+    def do_PATCH(self): self._route("PATCH")
+    def do_PUT(self): self._route("PUT")
     def do_DELETE(self): self._route("DELETE")
 
 if __name__ == "__main__":
