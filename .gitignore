@@ -1,0 +1,5 @@
+backups/
+*.tar
+__pycache__/
+*.pyc
+.env
