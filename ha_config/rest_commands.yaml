@@ -135,3 +135,15 @@ ld_voice_calories:
   payload: >-
     {{ dict(kcal=kcal, date=date|default(none)) | tojson }}
   timeout: 10
+
+# Noter un repas (journal des repas, 0.8.0) : le total du jour alimente calories et protéines
+ld_voice_meal:
+  url: "http://local-life-dashboard:8099/api/voice/meal"
+  method: post
+  headers:
+    authorization: !secret ld_auth
+  content_type: "application/json"
+  payload: >-
+    {{ dict(description=description, kcal=kcal, moment=moment|default(none), protein=protein|default(none),
+            carbs=carbs|default(none), fat=fat|default(none), estimated=estimated|default(true), date=date|default(none)) | tojson }}
+  timeout: 10

@@ -307,8 +307,14 @@ def fragment(v):
         else "objectif %s" % hm(s["goal"]), curve(s["series"], s["labels"], s["goal"], "gs")), cid="sommeil", det=det.get("sommeil")))
     c.append(card("Poids", '<div class="big">%s <small>kg</small></div><div class="sub">%s</div>%s' % (
         num(w["last"]), trend or "&nbsp;", curve(w["series"], w["labels"], None, "gw")), cid="poids", det=det.get("poids")))
-    c.append(card("Nutrition", '<div class="big">%s <small>/ %s kcal</small></div>%s' % (
-        num(ca["value"], 0), num(ca["goal"], 0), pbar(pc, "ok" if pc <= 100 else "")), cid="nutrition", det=det.get("nutrition")))
+    pp = 100.0 * ca["protein"] / ca["protein_goal"] if ca.get("protein_goal") else 0
+    prot = ('<div class="sub">Protéines : %s / %s g</div>%s' % (num(ca["protein"], 0), num(ca["protein_goal"], 0), pbar(pp, "ok"))
+            if ca.get("protein_goal") else "")
+    ml = "".join('<div class="row"><span class="l">%s</span><span class="r">%s kcal</span></div>' % (
+        E(x["description"]), num(x["kcal"], 0)) for x in ca.get("meals", [])[:4])
+    c.append(card("Nutrition", '<div class="big">%s <small>/ %s kcal</small></div>%s%s%s' % (
+        num(ca["value"], 0), num(ca["goal"], 0), pbar(pc, "ok" if pc <= 100 else ""), prot,
+        ml or '<div class="sub">Aucun repas noté : dis à Jarvis ce que tu as mangé</div>'), cid="nutrition", det=det.get("nutrition")))
     if sc:
         dots = "".join('<span%s>●</span>' % ("" if i < k else ' class="off"') for i in range(win))
         c.append(card("Série", '<div class="sub">%s</div><div class="dots">%s</div>' % (sc_sub, dots), cid="serie", det=det.get("serie")))

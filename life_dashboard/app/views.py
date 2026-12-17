@@ -1,6 +1,6 @@
 """Construit le modèle de données de la page (réel ou démo)."""
 import json, datetime
-import db, api, crud, ha, score, ai, sport, details
+import db, api, crud, ha, score, ai, sport, details, meals
 
 def _cfg(c, k, d=None):
     r = c.execute("SELECT value FROM config WHERE key=?", (k,)).fetchone()
@@ -33,7 +33,9 @@ def build(c):
     weight = {"last": lastw[0] if lastw else None, "series": wv, "labels": wl,
               "delta7": (lastw[0] - old[0]) if (lastw and old) else None}
     cal = c.execute("SELECT value FROM metrics WHERE kind='calories' AND day=?", (t.isoformat(),)).fetchone()
-    calories = {"value": cal[0] if cal else 0, "goal": float(_cfg(c, "calories_goal", 2000))}
+    mt, mg = meals.totals(c, t.isoformat()), meals.goals(c)
+    calories = {"value": cal[0] if cal else 0, "goal": float(_cfg(c, "calories_goal", 2000)),
+                "protein": mt["protein"], "protein_goal": mg["protein"], "meals": meals.listing(c, t.isoformat())}
     goals = [crud._goal(c, g) for g in c.execute("SELECT * FROM goals WHERE active=1 ORDER BY id LIMIT 8")]
     tasks = [dict(r) for r in crud._list(c, "tasks", {"scope": "today"}) if r["status"] == "todo"]
     done = c.execute("SELECT COUNT(*) FROM tasks WHERE status='done' AND substr(done_at,1,10)=?", (t.isoformat(),)).fetchone()[0]
@@ -57,7 +59,10 @@ def demo(c):
                       "series": [6.2, 7.0, 5.8, 7.9, 8.1, 6.9, 7.4], "labels": list("JVSDLMM")},
             "weight": {"last": 72.4, "delta7": -0.6, "labels": list("LMMJVSDLMMJVSD"),
                        "series": [73.4, 73.2, 73.3, 73.1, 73.0, 72.9, 73.0, 72.8, 72.9, 72.7, 72.6, 72.7, 72.5, 72.4]},
-            "calories": {"value": 1480, "goal": 2100},
+            "calories": {"value": 1480, "goal": 2100, "protein": 82, "protein_goal": 110, "meals": [
+                {"moment": "petit-déjeuner", "description": "Flocons d'avoine, banane", "kcal": 420, "protein": 16, "estimated": 1},
+                {"moment": "déjeuner", "description": "Poulet, riz, brocolis", "kcal": 760, "protein": 46, "estimated": 1},
+                {"moment": "collation", "description": "Yaourt grec et noix", "kcal": 300, "protein": 20, "estimated": 1}]},
             "sport": dict(sport.summary(c), goals=[
                 {"name": "Course", "action": "course", "target": 3, "value": 1, "pct": 33},
                 {"name": "Musculation à la maison", "action": "musculation", "target": 4, "value": 3, "pct": 75}]),

@@ -39,4 +39,24 @@ r = call("project", {"name": "Refaire le site web", "url": "https://example.com"
 r = call("project", {"name": "refaire le site web"}); ok(not r["ok"], "doublon projet : " + r["message"])
 r = call("project", {"name": "X", "url": "javascript:alert(1)"}); ok(r.get("http") == 400, "url refusée")
 r = call("task", {"title": "x"}, "DELETE"); ok(r.get("http") in (404, 405), "aucune route DELETE sur /voice")
+
+# ---- journal des repas (0.8.0) ----
+def get(p):
+    rq = urllib.request.Request("http://127.0.0.1:8199/api/" + p, headers={"Authorization": "Bearer " + tok})
+    return json.load(urllib.request.urlopen(rq))
+def delete(p):
+    rq = urllib.request.Request("http://127.0.0.1:8199/api/" + p, method="DELETE", headers={"Authorization": "Bearer " + tok})
+    return json.load(urllib.request.urlopen(rq))
+D = "2026-12-12"
+r = call("meal", {"description": "chocolat chaud", "moment": "petit-déjeuner", "kcal": 220, "protein": 8, "carbs": 30, "fat": 8, "date": D}); ok(r["ok"] and r["total_kcal"] == 220, "repas 1 : " + r["message"])
+r = call("meal", {"description": "pizza 4 fromages entière", "moment": "déjeuner", "kcal": 1050, "protein": 45, "carbs": 110, "fat": 45, "date": D}); ok(r["total_kcal"] == 1270 and r["total_protein"] == 53, "repas 2 : " + r["message"])
+r = call("meal", {"description": "fruit", "kcal": 80, "moment": "goûter", "date": D}); ok(r["ok"] and r["total_kcal"] == 1350 and "collation" in r["message"], "synonyme goûter : " + r["message"])
+r = call("meal", {"description": "x", "kcal": 80, "moment": "brunch", "date": D}); ok(r.get("http") == 400, "moment inconnu = 400")
+r = call("meal", {"description": "x", "kcal": -5, "date": D}); ok(r.get("http") == 400, "kcal négatif = 400")
+r = call("meal", {"kcal": 50}); ok(r.get("http") == 400, "description obligatoire")
+m = get("metrics?days=400&kind=calories"); ok(any(x["day"] == D and x["value"] == 1350 for x in m["metrics"]), "mesure calories = somme des repas")
+m = get("metrics?days=400&kind=protein"); ok(any(x["day"] == D and x["value"] == 53 for x in m["metrics"]), "mesure protein = somme des repas")
+g = get("meals?date=" + D); ok(len(g["meals"]) == 3 and g["meals"][0]["moment"] == "petit-déjeuner" and g["meals"][2]["moment"] == "collation", "liste triée par moment")
+r = delete("meals/%d" % g["meals"][2]["id"]); g = get("meals?date=" + D); ok(g["total"]["kcal"] == 1270, "suppression (jeton) resynchronise")
+r = call("calories", {"kcal": 100, "date": D}); ok(r["total"] == 1370, "calories vocales = repas : " + r["message"])
 print("OK TOUT")

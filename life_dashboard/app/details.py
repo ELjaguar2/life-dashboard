@@ -1,7 +1,7 @@
 """Vues détaillées des cartes (affichées en plein écran par le script du dashboard). HTML seulement."""
 import json, datetime
 from html import escape as E
-import api, crud, score, sport
+import api, crud, score, sport, meals
 from render import num, hm, jours, curve, pbar, mini, vide, VIDE, CY, GR, AM
 
 MOIS_C = "janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.".split()
@@ -59,14 +59,34 @@ def resume(c, v):
     return h
 
 def nutrition(c, v):
-    ca = v["calories"]; vals, ds = series(c, "calories", 7)
-    a = avg([x for x in vals if x]); reste = ca["goal"] - ca["value"]
+    ca = v["calories"]; ds_, kv_, pv_ = meals.week(c, 7)
+    kc = [x for x in kv_ if x]; a = avg(kc); reste = ca["goal"] - ca["value"]
+    pg = ca.get("protein_goal") or 0
     h = stat(num(ca["value"], 0), "Aujourd'hui (kcal)") + stat(num(ca["goal"], 0), "Objectif") + stat(num(abs(reste), 0), "Restant" if reste >= 0 else "Au-dessus", "" if reste >= 0 else "am")
-    h += stat(num(a, 0) if a else "–", "Moyenne sur 7 jours")
+    h += stat(num(a, 0) if a else "–", "Moyenne 7 jours (kcal)")
     h += pbar(100.0 * ca["value"] / ca["goal"] if ca["goal"] else 0, "ok" if ca["value"] <= ca["goal"] else "")
-    h += h3("7 derniers jours") + curve(vals, labw(ds), ca["goal"], "dn", True)
-    for x, d in zip(reversed(vals), reversed(ds)):
-        h += kv(dfr(d.isoformat()), "–" if x is None else "%s kcal" % num(x, 0))
+    if pg:
+        pa = avg([x for x in pv_ if x])
+        h += stat("%s / %s g" % (num(ca["protein"], 0), num(pg, 0)), "Protéines aujourd'hui") + stat(num(pa, 0) + " g" if pa else "–", "Moyenne 7 jours (protéines)")
+        h += pbar(100.0 * ca["protein"] / pg, "ok")
+    h += h3("Repas du jour")
+    if not ca.get("meals"):
+        h += empty("Aucun repas noté aujourd'hui. Dis par exemple : « Jarvis, j'ai mangé une pizza ce midi. »")
+    cur = None
+    for m in ca.get("meals", []):
+        if m["moment"] != cur:
+            cur = m["moment"]; h += '<div class="sub" style="margin-top:8px">%s</div>' % E(cur.capitalize())
+        mac = []
+        if m.get("protein") is not None: mac.append("%s g P" % num(m["protein"], 0))
+        if m.get("carbs") is not None: mac.append("%s g G" % num(m["carbs"], 0))
+        if m.get("fat") is not None: mac.append("%s g L" % num(m["fat"], 0))
+        h += kv(E(m["description"]) + (' <span class="sub">%s</span>' % " · ".join(mac) if mac else ""),
+                "%s%s kcal" % ("~" if m.get("estimated") else "", num(m["kcal"], 0)))
+    h += h3("Calories sur 7 jours") + curve(kv_, labw([_d(d) for d in ds_]), ca["goal"], "dn", True)
+    if pg:
+        h += h3("Protéines sur 7 jours") + curve(pv_, labw([_d(d) for d in ds_]), pg, "dp", True)
+    for d, k, p in zip(reversed(ds_), reversed(kv_), reversed(pv_)):
+        h += kv(dfr(d), "–" if k is None else "%s kcal%s" % (num(k, 0), "" if p is None else " · %s g P" % num(p, 0)))
     return h
 
 def sommeil(c, v):

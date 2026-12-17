@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS mission_steps(
 """
 
 DEFAULT_CONFIG = {
-    "calories_goal": "2000", "sleep_goal_h": "8", "streak_window": "7",
+    "calories_goal": "2000", "protein_goal_g": "100", "sleep_goal_h": "8", "streak_window": "7",
     "demo": "1", "streak_min_score": "6", "ai_task_entity": "", "weather_entity": "", "w_sleep": "30", "w_goals": "30", "w_tasks": "25", "w_regularity": "15", "ai_auto": "0",
 }
 
@@ -54,8 +54,9 @@ def init():
     c.execute("PRAGMA journal_mode=WAL")
     c.execute("PRAGMA synchronous=NORMAL")
     c.executescript(SCHEMA)
-    import sport
+    import sport, meals
     c.executescript(sport.SCHEMA)
+    c.executescript(meals.SCHEMA)
     cols = [r[1] for r in c.execute("PRAGMA table_info(projects)")]
     if "url" not in cols:                                   # migration 0.3.0
         c.execute("ALTER TABLE projects ADD COLUMN url TEXT")

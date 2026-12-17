@@ -2,7 +2,7 @@
 Chemins fixes (/api/voice/...). Aucune suppression, aucune modification en masse. Les erreurs « métier »
 (introuvable, ambigu, doublon) renvoient HTTP 200 avec ok=false pour que Home Assistant lise le message."""
 import re, difflib, datetime
-import db, api, crud
+import db, api, crud, meals
 from api import ApiError, today, now
 
 MOIS = "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()
@@ -209,14 +209,12 @@ def weight(c, b):
 
 def calories(c, b):
     kcal = _num(b, "kcal", 1, 10000); day = _date(b)
-    old = c.execute("SELECT value FROM metrics WHERE kind='calories' AND day=?", (day,)).fetchone()
-    total = (old[0] if old else 0) + kcal
-    crud._put_metric(c, {"kind": "calories", "value": total, "day": day, "source": "voice"})
+    total = meals.add(c, {"description": "Calories ajoutées", "kcal": kcal, "date": day, "moment": b.get("moment")})["total"]["kcal"]
     goal = float((c.execute("SELECT value FROM config WHERE key='calories_goal'").fetchone() or ["2000"])[0] or 2000)
     return {"ok": True, "total": total, "message": "Ajouté : %s kcal. Total du jour : %s sur %s." % (nf(kcal, 0), nf(total, 0), nf(goal, 0))}
 
 ROUTES = {"task": task, "mission": mission, "goal": goal, "recurring": recurring, "project": project,
-          "task-done": task_done, "step-done": step_done, "sleep": sleep, "weight": weight, "calories": calories}
+          "task-done": task_done, "step-done": step_done, "sleep": sleep, "weight": weight, "calories": calories, "meal": meals.voice}
 
 def handle(c, method, parts, q, body):
     if parts[0] == "voice" and len(parts) == 2 and method == "POST" and parts[1] in ROUTES:

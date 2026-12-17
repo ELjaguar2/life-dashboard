@@ -1,7 +1,7 @@
 import os, json, secrets, datetime, hmac, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
-import db, api, crud, views, render, score, ai, sport, sportpage, voice
+import db, api, crud, views, render, score, ai, sport, sportpage, voice, meals
 
 PORT = int(os.environ.get("LD_PORT", "8099"))
 OPTIONS = "/data/options.json"
@@ -180,10 +180,14 @@ class H(BaseHTTPRequestHandler):
                 elif what == "metric":
                     b = {"kind": form.get("kind"), "value": form.get("value") or None, "source": "dashboard"}
                     if form.get("bed"): b["bed"], b["wake"] = form.get("bed"), form.get("wake")
-                    if form.get("add") and b["value"] is not None:
-                        old = c.execute("SELECT value FROM metrics WHERE kind=? AND day=?", (b["kind"], api.today().isoformat())).fetchone()
-                        b["value"] = float(b["value"]) + (old[0] if old else 0)
-                    crud._put_metric(c, b); code = "metric"
+                    if form.get("add") and b["value"] is not None and b["kind"] == "calories":
+                        meals.add(c, {"description": "Calories ajoutées", "kcal": b["value"]})
+                    else:
+                        if form.get("add") and b["value"] is not None:
+                            old = c.execute("SELECT value FROM metrics WHERE kind=? AND day=?", (b["kind"], api.today().isoformat())).fetchone()
+                            b["value"] = float(b["value"]) + (old[0] if old else 0)
+                        crud._put_metric(c, b)
+                    code = "metric"
                 else:
                     code = "err"
             except (api.ApiError, ValueError):
@@ -207,6 +211,8 @@ class H(BaseHTTPRequestHandler):
             if err: raise api.ApiError(502, err)
             return {"ok": True, "slot": slot, "suggestions": res, "calls_today": ai.calls_today(c)}
         r = voice.handle(c, method, p.split("/"), q, self._body)
+        if r is not None: return r
+        r = meals.handle(c, method, p.split("/"), q, self._body)
         if r is not None: return r
         r = sport.handle(c, method, p.split("/"), q, self._body)
         if r is not None: return r
