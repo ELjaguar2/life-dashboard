@@ -1,7 +1,7 @@
 import os, json, secrets, datetime, hmac, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
-import db, api, crud, views, render, score, ai
+import db, api, crud, views, render, score, ai, sport, sportpage
 
 PORT = int(os.environ.get("LD_PORT", "8099"))
 OPTIONS = "/data/options.json"
@@ -80,8 +80,10 @@ class H(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         if path == "/health":
             return self._send(200, {"ok": True})
-        if method == "GET" and path in ("/", "/saisie", "/reglages"):
+        if method == "GET" and path in ("/", "/saisie", "/reglages", "/sport"):
             return self._page(path, q)
+        if method == "POST" and path.startswith("/do/sport/"):
+            return self._sport(path[10:])
         if method == "POST" and path.startswith("/do/"):
             return self._action(path[4:])
         if not path.startswith("/api/"):
@@ -109,6 +111,8 @@ class H(BaseHTTPRequestHandler):
             if path == "/":
                 if not v["demo"]: ai.maybe_generate()
                 return self._send(200, render.dashboard(v, msg), "text/html")
+            if path == "/sport":
+                return self._send(200, sportpage.page(c, v), "text/html")
             if path == "/reglages":
                 cfg = {r[0]: r[1] for r in c.execute("SELECT key,value FROM config WHERE key!='api_token'")}
                 return self._send(200, render.reglages(v, score.compute(c), cfg, msg), "text/html")
@@ -121,6 +125,23 @@ class H(BaseHTTPRequestHandler):
                 acts = [("changer les draps", "Draps"), ("sport", "Sport"), ("aspirateur", "Aspirateur"), ("plantes", "Plantes")]
             lw = v["weight"]["last"] if v["weight"]["last"] else None
             return self._send(200, render.saisie(v, acts, lw, msg), "text/html")
+        finally:
+            c.close()
+    def _sport(self, what):
+        c = db.connect()
+        try:
+            b = self._body()
+            if what == "state":
+                set_ok = isinstance(b, dict) and b.get("phase") in ("run", "recap")
+                sport.set_state(c, b if set_ok else None)
+                return self._send(200, {"ok": True})
+            if what == "abort":
+                sport.set_state(c, None); return self._send(200, {"ok": True})
+            if what == "finish":
+                return self._send(200, sport.finish(c, b, views.is_demo(c)))
+            return self._send(404, {"error": "introuvable"})
+        except (api.ApiError, ValueError, TypeError) as e:
+            return self._send(400, {"error": str(e)})
         finally:
             c.close()
     def _action(self, what):
@@ -183,6 +204,8 @@ class H(BaseHTTPRequestHandler):
             res, err = ai.generate(slot)
             if err: raise api.ApiError(502, err)
             return {"ok": True, "slot": slot, "suggestions": res, "calls_today": ai.calls_today(c)}
+        r = sport.handle(c, method, p.split("/"), q, self._body)
+        if r is not None: return r
         r = crud.handle(c, method, p.split("/"), q, self._body)
         if r is not None: return r
         raise api.ApiError(404, "route inconnue : %s %s" % (method, p))

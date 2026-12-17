@@ -2,6 +2,7 @@
 Style HUD « Jarvis » : fond nuit, cyan lumineux, jauges et courbes en SVG inline."""
 from html import escape as E
 import datetime, math
+import sport
 
 MOIS = "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()
 JOURS = "lundi mardi mercredi jeudi vendredi samedi dimanche".split()
@@ -229,6 +230,15 @@ def dashboard(v, msg=""):
     g.append(gauge(avg, "%d" % round(avg), "%", "Objectifs", CY))
     hero = '<div class="card hero">%s<div class="clr"></div></div>' % "".join(g)
     c = []
+    sp = v.get("sport")
+    if sp:
+        title = "Repos" if sp["rest"] else sp["session"]
+        rings = "".join(mini(x["pct"], "%d/%d" % (x["value"], x["target"]), x["name"], GR if x["pct"] >= 100 else CY) for x in sp["goals"])
+        btn = "" if sp["rest"] and not sp["running"] else '<div style="margin-top:8px"><a class="btn" href="sport">%s</a></div>' % (
+            "Reprendre la séance" if sp["running"] else "Lancer le mode sport")
+        sub_ = "Jour de récupération : repos complet ou marche" if sp["rest"] else "%d exercice%s au programme" % (sp["n"], "s" if sp["n"] > 1 else "")
+        c.append(card("Séance du jour", '<div class="big">%s</div><div class="sub">%s</div><div style="margin-top:8px">%s<div class="clr"></div></div>%s' % (
+            E(title), sub_, rings, btn)))
     d = w["delta7"]
     trend = "" if d is None else "%s%s kg sur 7 jours" % ("+" if d > 0 else "−", num(abs(d)))
     c.append(card("Sommeil", '<div class="big">%s</div><div class="sub">%s</div>%s' % (
@@ -239,10 +249,11 @@ def dashboard(v, msg=""):
     if sc:
         dots = "".join('<span%s>●</span>' % ("" if i < k else ' class="off"') for i in range(win))
         c.append(card("Série", '<div class="sub">%s · <a href="reglages">comment ?</a></div><div class="dots">%s</div>' % (sc_sub, dots)))
-    if v["goals"]:
+    gl = [x for x in v["goals"] if x.get("metric_or_action", x.get("action")) not in sport.CLASSES]
+    if gl:
         c.append(card("Objectifs", "".join(
             mini(min(100, x["progress"]["pct"]), "%d%%" % round(x["progress"]["pct"]), x["name"],
-                 GR if x["progress"]["pct"] >= 100 else CY) for x in v["goals"]) + '<div class="clr"></div>'))
+                 GR if x["progress"]["pct"] >= 100 else CY) for x in gl) + '<div class="clr"></div>'))
     t = v["tasks"]
     tb = "".join('<form method="post" action="do/task/%d/done"><button class="task" type="submit"><i>○</i>%s</button></form>' % (
         x["id"], E(x["title"])) for x in t) or '<div class="sub">Rien à faire pour le moment</div>'

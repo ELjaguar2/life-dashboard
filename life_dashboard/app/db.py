@@ -54,12 +54,16 @@ def init():
     c.execute("PRAGMA journal_mode=WAL")
     c.execute("PRAGMA synchronous=NORMAL")
     c.executescript(SCHEMA)
+    import sport
+    c.executescript(sport.SCHEMA)
     cols = [r[1] for r in c.execute("PRAGMA table_info(projects)")]
     if "url" not in cols:                                   # migration 0.3.0
         c.execute("ALTER TABLE projects ADD COLUMN url TEXT")
     for k, v in DEFAULT_CONFIG.items():
         c.execute("INSERT OR IGNORE INTO config(key,value) VALUES(?,?)", (k, v))
-    c.commit(); c.close()
+    c.commit()
+    sport.seed(c)
+    c.close()
 
 _STOP = set("le la les l un une des du de d j ai a as ete fait fais changer change changé "
             "derniere derniere fois quand cest est que qu quoi mon ma mes ce cette on y en et au aux"

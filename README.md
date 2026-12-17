@@ -61,6 +61,8 @@ Mémoire : environ 31 Mo. Python standard uniquement, pas de framework.
 | `missions`, `mission_steps` | missions découpées en étapes, avancement en % |
 | `daily_scores` | note du jour, détail et série |
 | `suggestions` | suggestions IA du jour (créneaux `am` / `pm`) |
+| `program_exercises` | programme hebdomadaire : `day` (0 = lundi), `session`, `pos`, `name`, `detail`, `sets`, `reps`, `dur_s`, `rest_s`, `note`, `kind` (`sets`, `countdown`, `countup`, `interval`, `rest`), `counts` (`course` / `musculation`), `extra` (JSON des intervalles) |
+| `sport_loads` | charge (kg) utilisée par exercice, pour suivre la progression |
 | `config` | réglages (démo, objectifs, poids de la note, entité météo/AI Task…) |
 
 ## API REST
@@ -81,8 +83,18 @@ En-tête `Authorization: Bearer <jeton>` (ou le jeton nu). Réponses en JSON ; e
 | `POST /api/projects/<id>/progress` | marque une avancée |
 | `POST /api/missions/<id>/steps` · `POST /api/steps/<id>/done` · `/undo` · `DELETE /api/steps/<id>` | étapes de mission |
 | `GET /api/metrics?days=&kind=` · `POST /api/metrics` · `DELETE /api/metrics/<jour>/<type>` | métriques |
+| `GET /api/program` · `POST /api/program` · `PATCH/DELETE /api/program/<id>` | programme sportif (modifiable) |
+| `GET /api/sport` · `GET/DELETE /api/sport/state` | séance du jour, objectifs sportifs, état du mode sport |
 | `GET/PATCH /api/config` | réglages |
 | `GET /health` | sans jeton |
+
+## Sport
+
+- **Objectifs** (table `goals`, créés une seule fois) : Course 3 sorties par semaine (`action = course`), Musculation à la maison 4 séances par semaine (`action = musculation`).
+- **Comptage automatique** : `POST /api/events` reconnaît les phrases de sport (« j'ai fait ma séance jambes », « je reviens de courir », « footing »…) et les range sous `course` ou `musculation` (la phrase d'origine est gardée en note). Aucun changement n'est nécessaire côté Jarvis. « Les courses » (achats) n'est pas du sport.
+- **Programme** : table `program_exercises`, remplie au premier démarrage (lundi jambes, mardi pecs/triceps, mercredi VMA, jeudi dos/biceps, vendredi épaules + footing, samedi repos, dimanche sortie longue). Modifiable par l'API.
+- **Mode sport** : page `/sport` (tablette posée, très gros textes, JavaScript ES5). Chrono global, un exercice à la fois, « Série faite » lance le repos prévu (bip ou flash à la fin, +15 s, passer), minuteurs d'intervalles pour la VMA, chrono simple pour le footing et la sortie longue, charge en kg par exercice. L'état est enregistré côté serveur à chaque action : un rechargement ou une veille ne perd rien. À la fin, un événement `course` et/ou `musculation` est enregistré (un par type d'effort réellement fait : le vendredi peut compter pour les deux).
+- Mode démo : la page fonctionne mais « Enregistrer » n'écrit rien.
 
 ## Sauvegarde et restauration
 

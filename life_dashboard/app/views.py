@@ -1,6 +1,6 @@
 """Construit le modèle de données de la page (réel ou démo)."""
 import json, datetime
-import db, api, crud, ha, score, ai
+import db, api, crud, ha, score, ai, sport
 
 def _cfg(c, k, d=None):
     r = c.execute("SELECT value FROM config WHERE key=?", (k,)).fetchone()
@@ -34,7 +34,7 @@ def build(c):
               "delta7": (lastw[0] - old[0]) if (lastw and old) else None}
     cal = c.execute("SELECT value FROM metrics WHERE kind='calories' AND day=?", (t.isoformat(),)).fetchone()
     calories = {"value": cal[0] if cal else 0, "goal": float(_cfg(c, "calories_goal", 2000))}
-    goals = [crud._goal(c, g) for g in c.execute("SELECT * FROM goals WHERE active=1 ORDER BY id LIMIT 6")]
+    goals = [crud._goal(c, g) for g in c.execute("SELECT * FROM goals WHERE active=1 ORDER BY id LIMIT 8")]
     tasks = [dict(r) for r in crud._list(c, "tasks", {"scope": "today"}) if r["status"] == "todo"]
     done = c.execute("SELECT COUNT(*) FROM tasks WHERE status='done' AND substr(done_at,1,10)=?", (t.isoformat(),)).fetchone()[0]
     rec = [crud._recurring(c, r) for r in c.execute("SELECT * FROM recurring WHERE active=1")]
@@ -46,10 +46,10 @@ def build(c):
     sug = ai.latest(c)
     return {"demo": False, "now": tn, "weather": ha.weather(c), "sleep": sleep, "weight": weight,
             "calories": calories, "goals": goals, "tasks": tasks, "done_today": done, "overdue": overdue,
-            "missions": missions, "dormant": dormant, "suggestions": sug,
+            "missions": missions, "dormant": dormant, "suggestions": sug, "sport": sport.summary(c),
             "score": {"value": sc["score"], "streak": streak, "window": int(_cfg(c, "streak_window", 7))} if sc["score"] is not None else None}
 
-def demo():
+def demo(c):
     tn = api.now()
     return {"demo": True, "now": tn,
             "weather": {"temp": 11, "unit": "°C", "label": "Éclaircies", "icon": "⛅", "humidity": 78},
@@ -58,7 +58,11 @@ def demo():
             "weight": {"last": 72.4, "delta7": -0.6, "labels": list("LMMJVSDLMMJVSD"),
                        "series": [73.4, 73.2, 73.3, 73.1, 73.0, 72.9, 73.0, 72.8, 72.9, 72.7, 72.6, 72.7, 72.5, 72.4]},
             "calories": {"value": 1480, "goal": 2100},
-            "goals": [{"name": "Sport", "target": 3, "progress": {"value": 2, "pct": 67}},
+            "sport": dict(sport.summary(c), goals=[
+                {"name": "Course", "action": "course", "target": 3, "value": 1, "pct": 33},
+                {"name": "Musculation à la maison", "action": "musculation", "target": 4, "value": 3, "pct": 75}]),
+            "goals": [{"name": "Course", "action": "course", "target": 3, "progress": {"value": 1, "pct": 33}},
+                      {"name": "Musculation à la maison", "action": "musculation", "target": 4, "progress": {"value": 3, "pct": 75}},
                       {"name": "Marche (pas)", "target": 70000, "progress": {"value": 48200, "pct": 69}},
                       {"name": "Coucher avant 23 h", "target": 5, "progress": {"value": 4, "pct": 80}}],
             "tasks": [{"id": 0, "title": "Appeler le plombier", "due": None},
@@ -76,4 +80,4 @@ def demo():
             "score": {"value": 7.5, "streak": 6, "window": 7}}
 
 def get(c):
-    return demo() if is_demo(c) else build(c)
+    return demo(c) if is_demo(c) else build(c)

@@ -52,10 +52,14 @@ def add_event(c, b):
     raw = (b.get("action") or "").strip()
     if not raw:
         raise ApiError(400, "champ 'action' obligatoire")
-    canon = db.resolve_action(c, raw)
+    import sport
+    cls = sport.sport_class(raw)                       # « séance jambes », « je reviens de courir » → objectif sportif
+    canon = cls or db.resolve_action(c, raw)
     new = canon is None
     action = canon or db.keywords(raw) or db.norm(raw)
-    if canon and db.keywords(raw) != db.keywords(canon):          # apprend l'alias
+    if cls and not b.get("note") and db.keywords(raw) != cls:
+        b = dict(b); b["note"] = raw.strip()[:200]
+    if canon and not cls and db.keywords(raw) != db.keywords(canon):          # apprend l'alias
         c.execute("INSERT OR IGNORE INTO aliases(alias, action) VALUES(?,?)", (db.keywords(raw), canon))
     ts = _parse_ts(b.get("date") or b.get("ts"))
     val = b.get("value")
