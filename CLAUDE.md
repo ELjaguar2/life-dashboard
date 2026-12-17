@@ -56,6 +56,8 @@ Chrome headless : `--headless=new --user-data-dir=<dossier temporaire> --hide-sc
 
 - **Météo (2026-12-17)** : intégration HA **Met.no** ajoutée par config flow API (handler `met`, sans redémarrage) avec la position du domicile de l'utilisateur (la « maison » de HA est restée sur les coordonnées par défaut d'Amsterdam : ne pas s'y fier, ne pas la modifier sans demander). Entité `weather.met_no_*` (nom dérivé des coordonnées) ; `weather_entity` renseigné dans la config de l'add-on ; affichée dans l'en-tête du dashboard (captures `meteo-*`). Une première entrée créée avec les coordonnées d'Amsterdam a été supprimée. Jarvis prévenu avant/après.
 
+- **0.8.1 (DÉPLOYÉE le 2026-12-17 ; dispo 262→290 Mo, swap 510→561 Mo)** : **mode télé** : le bouton « Saisie rapide » est absent quand `?tv=1` (méthode principale ; l'appli TV doit l'ajouter à l'adresse du dashboard), sinon cookie `ld_tv` mémorisé, sinon secours = appareil Android sans « Mobile » dans le User-Agent. `?tv=0` force l'affichage et efface le cookie. Le paramètre est conservé dans les rafraîchissements XHR (`?frag=1&tv=1`), les formulaires de tâches et les redirections ; `/saisie` reste accessible directement. Test : `tools/test_tv_mode.py` (serveur local, `seed_test_db.py`). Pas encore vérifié sur la vraie télé.
+
 ## Prochaine étape
 1. Retours de l'utilisateur sur le rendu iPad/TV (dont `/sport` sur le vrai iPad), puis ajustements visuels (une capture 1920 + 1250 à chaque étape).
 2. Quand l'utilisateur le décide : activer `ai_auto` et vérifier une génération réelle (1 appel).
