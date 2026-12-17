@@ -2,7 +2,7 @@
 import json, datetime
 from html import escape as E
 import api, crud, score, sport
-from render import num, hm, jours, curve, pbar, mini, CY, GR, AM
+from render import num, hm, jours, curve, pbar, mini, vide, VIDE, CY, GR, AM
 
 MOIS_C = "janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.".split()
 JOURS_C = "lun. mar. mer. jeu. ven. sam. dim.".split()
@@ -152,7 +152,7 @@ def taches(c, v):
 
 def recurrences(c, v):
     rec = sorted([crud._recurring(c, r) for r in c.execute("SELECT * FROM recurring WHERE active=1")], key=lambda r: -(r["days_late"] if r["days_late"] is not None else 9999))
-    if not rec: return empty("Aucune tâche récurrente.")
+    if not rec: return vide("Aucune tâche récurrente pour l'instant", VIDE["recurrences"][1])
     h = ""
     for r in rec:
         late = r["days_late"] is None or r["days_late"] >= 0
@@ -162,7 +162,7 @@ def recurrences(c, v):
 
 def missions(c, v):
     ms = [crud._mission(c, m) for m in c.execute("SELECT * FROM missions WHERE status='active' ORDER BY id")]
-    if not ms: return empty("Aucune mission en cours.")
+    if not ms: return vide(*VIDE["missions"])
     h = ""
     for m in ms:
         p = m["progress"]; h += h3("%s · %d / %d" % (m["name"], p["done"], p["total"])) + pbar(p["pct"])
@@ -175,7 +175,7 @@ def missions(c, v):
 
 def projets(c, v):
     ps = sorted([crud._project(c, p) for p in c.execute("SELECT * FROM projects WHERE status='active'")], key=lambda p: -(p["days_since_progress"] or 0))
-    if not ps: return empty("Aucun projet actif.")
+    if not ps: return vide("Aucun projet actif pour l'instant", VIDE["projets"][1])
     h = ""
     for p in ps:
         nm = ('<a href="%s">%s</a>' % (E(p["url"], True), E(p["name"]))) if p.get("url") else E(p["name"])
@@ -186,7 +186,7 @@ def projets(c, v):
 
 def objectifs(c, v):
     gl = [g for g in v["goals"] if g.get("metric_or_action", g.get("action")) not in sport.CLASSES]
-    if not gl: return empty()
+    if not gl: return vide(*VIDE["objectifs"])
     per = {"day": "par jour", "week": "par semaine", "month": "par mois"}
     h = ""
     for g in gl:

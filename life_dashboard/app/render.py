@@ -127,6 +127,10 @@ a{color:#35e0ff;text-decoration:none}
 .sl{font-size:13px;letter-spacing:3px;text-transform:uppercase;color:#8fc6e0}
 .am{color:#ffbe5c}.gr{color:#4be0a0}.cy{color:#35e0ff}
 .cbox.wide .csq{padding-bottom:15%}
+.vide{margin:4px 0 2px 0;padding:14px 16px;border:1px dashed rgba(53,224,255,.45);background:rgba(53,224,255,.04)}
+.vide .vt{font-size:1.05em;letter-spacing:1px;color:#cfeaf7;text-shadow:0 0 8px rgba(53,224,255,.45)}
+.vide .vs{margin-top:8px;font-size:.85em;color:#8fc6e0}
+.vide .vs i{font-style:normal;color:#35e0ff;text-shadow:0 0 8px rgba(53,224,255,.6)}
 .big2{margin:14px 0;font-size:1.1em}
 #ob .row{font-size:1.02em;margin:10px 0}
 #ob .row .l{max-width:62%}
@@ -160,6 +164,18 @@ def hm(h):
 def jours(n):
     if n is None: return "jamais fait"
     return "aujourd'hui" if n <= 0 else ("hier" if n == 1 else "il y a %d jours" % n)
+
+def vide(titre, phrase=None):
+    """État vide dans le style Jarvis : message + exemple de phrase à dire à Jarvis."""
+    return ('<div class="vide"><div class="vt">%s</div>%s</div>' % (E(titre),
+            ('<div class="vs">Dis à Jarvis : <i>« %s »</i></div>' % E(phrase)) if phrase else ""))
+
+VIDE = {
+    "objectifs": ("Aucun autre objectif pour l'instant", "Ajoute un objectif : lire trois fois par semaine"),
+    "recurrences": ("Rien à refaire pour l'instant", "Rappelle-moi d'arroser les plantes tous les 5 jours"),
+    "missions": ("Aucune mission pour l'instant", "Crée une mission “ranger le garage” avec trois étapes"),
+    "projets": ("Aucun projet à relancer pour l'instant", "Ajoute un projet “refaire le site web”"),
+}
 
 def card(title, body, cls="", cid=None, det=None):
     """Carte HUD. Avec cid : focalisable (D-pad) et ouvrable en vue détaillée (.det, masquée par défaut)."""
@@ -297,23 +313,21 @@ def fragment(v):
         dots = "".join('<span%s>●</span>' % ("" if i < k else ' class="off"') for i in range(win))
         c.append(card("Série", '<div class="sub">%s</div><div class="dots">%s</div>' % (sc_sub, dots), cid="serie", det=det.get("serie")))
     gl = [x for x in v["goals"] if x.get("metric_or_action", x.get("action")) not in sport.CLASSES]
-    if gl:
-        c.append(card("Objectifs", "".join(
-            mini(min(100, x["progress"]["pct"]), "%d%%" % round(x["progress"]["pct"]), x["name"],
-                 GR if x["progress"]["pct"] >= 100 else CY) for x in gl) + '<div class="clr"></div>', cid="objectifs", det=det.get("objectifs")))
+    c.append(card("Objectifs", ("".join(
+        mini(min(100, x["progress"]["pct"]), "%d%%" % round(x["progress"]["pct"]), x["name"],
+             GR if x["progress"]["pct"] >= 100 else CY) for x in gl) + '<div class="clr"></div>') if gl else vide(*VIDE["objectifs"]),
+        cid="objectifs", det=det.get("objectifs")))
     t = v["tasks"]
     tb = "".join('<form method="post" action="do/task/%d/done"><button class="task" type="submit" data-k="t%d"><i>○</i>%s</button></form>' % (
         x["id"], x["id"], E(x["title"])) for x in t) or '<div class="sub">Rien à faire pour le moment</div>'
     c.append(card("Tâches · %d faite%s" % (v["done_today"], "s" if v["done_today"] > 1 else ""), tb, cid="taches", det=det.get("taches")))
-    if v["overdue"]:
-        c.append(card("À refaire", "".join('<div class="row"><span class="l late">%s</span><span class="r">%s</span></div>' % (
-            E(o["name"]), jours(o["days_since"])) for o in v["overdue"]), cid="recurrences", det=det.get("recurrences")))
-    if v["missions"]:
-        c.append(card("Missions maison", "".join('<div class="row"><span class="l">%s</span><span class="r">%d / %d</span></div>%s' % (
-            E(m["name"]), m["progress"]["done"], m["progress"]["total"], pbar(m["progress"]["pct"])) for m in v["missions"]), cid="missions", det=det.get("missions")))
-    if v["dormant"]:
-        c.append(card("Projets à relancer", "".join('<div class="row"><span class="l">%s</span><span class="r">%s</span></div>' % (
-            E(p["name"]), "%d j" % p["days_since_progress"]) for p in v["dormant"]), cid="projets", det=det.get("projets")))
+    c.append(card("À refaire", "".join('<div class="row"><span class="l late">%s</span><span class="r">%s</span></div>' % (
+        E(o["name"]), jours(o["days_since"])) for o in v["overdue"]) or vide(*VIDE["recurrences"]), cid="recurrences", det=det.get("recurrences")))
+    c.append(card("Missions maison", "".join('<div class="row"><span class="l">%s</span><span class="r">%d / %d</span></div>%s' % (
+        E(m["name"]), m["progress"]["done"], m["progress"]["total"], pbar(m["progress"]["pct"])) for m in v["missions"]) or vide(*VIDE["missions"]),
+        cid="missions", det=det.get("missions")))
+    c.append(card("Projets à relancer", "".join('<div class="row"><span class="l">%s</span><span class="r">%s</span></div>' % (
+        E(p["name"]), "%d j" % p["days_since_progress"]) for p in v["dormant"]) or vide(*VIDE["projets"]), cid="projets", det=det.get("projets")))
     c.append(card("Suggestions", "".join('<div class="sug">%s</div>' % E(x) for x in v["suggestions"])
                   or '<div class="sub">Les suggestions arrivent une à deux fois par jour.</div>', cid="suggestions", det=det.get("suggestions")))
     foot = ('<div class="foot" id="ft">Mis à jour à %02d:%02d:%02d%s</div>' % (
