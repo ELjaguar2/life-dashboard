@@ -1,5 +1,5 @@
 name: Life Dashboard
-version: "0.8.0"
+version: "0.8.1"
 slug: life_dashboard
 description: Mémoire de vie (SQLite) et dashboard pour iPad / TV
 arch:

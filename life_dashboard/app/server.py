@@ -51,12 +51,26 @@ class H(BaseHTTPRequestHandler):
     server_version = "LD/0.3"
     def log_message(self, *a):
         pass
+    _tvflag = False
+    _ck = None
+    def _tv(self, q):
+        """Mode télé (sans « Saisie rapide ») : ?tv=1 (méthode principale, ?tv=0 pour forcer l'inverse),
+        puis cookie mémorisé, puis secours : appareil Android sans « Mobile » (WebView Google TV)."""
+        t = q.get("tv")
+        if t in ("0", "1"):
+            self._ck = "ld_tv=1; Max-Age=31536000; Path=/" if t == "1" else "ld_tv=; Max-Age=0; Path=/"
+            return t == "1"
+        if "ld_tv=1" in (self.headers.get("Cookie") or ""):
+            return True
+        ua = self.headers.get("User-Agent") or ""
+        return "Android" in ua and "Mobile" not in ua
     def _send(self, code, body, ctype="application/json"):
         b = (body if isinstance(body, str) else json.dumps(body, ensure_ascii=False)).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", ctype + "; charset=utf-8")
         self.send_header("Content-Length", str(len(b)))
         self.send_header("Cache-Control", "no-cache")
+        if self._ck: self.send_header("Set-Cookie", self._ck)
         self.end_headers()
         self.wfile.write(b)
     def _authorized(self):
@@ -78,6 +92,7 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         path = u.path.rstrip("/") or "/"
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        self._tvflag = self._tv(q)
         if path == "/health":
             return self._send(200, {"ok": True})
         if method == "GET" and path in ("/", "/saisie", "/reglages", "/sport"):
@@ -102,12 +117,14 @@ class H(BaseHTTPRequestHandler):
            "demo": "Mode démo : rien n'a été enregistré.", "demo_on": "Mode démo activé.", "demo_off": "Mode démo désactivé.",
            "err": "Saisie non valide.", "cfg": "Réglages enregistrés."}
     def _redirect(self, to):
+        if self._tvflag and "tv=" not in to:
+            to += ("&" if "?" in to else "?") + "tv=1"
         self.send_response(303); self.send_header("Location", to); self.send_header("Content-Length", "0")
         self.end_headers()
     def _page(self, path, q):
         c = db.connect()
         try:
-            v = views.get(c, det=(path == "/")); msg = self.MSG.get(q.get("m", ""), "")
+            v = views.get(c, det=(path == "/"), tv=self._tvflag); msg = self.MSG.get(q.get("m", ""), "")
             if path == "/" and q.get("frag"):
                 return self._send(200, render.fragment(v), "text/html")
             if path == "/":

@@ -84,7 +84,8 @@ def demo(c):
                             "Le projet « Site web » dort depuis 12 jours : dix minutes suffiraient pour le relancer."],
             "score": {"value": 7.5, "streak": 6, "window": 7}}
 
-def get(c, det=False):
+def get(c, det=False, tv=False):
     v = demo(c) if is_demo(c) else build(c)
+    v["tv"] = tv
     if det: v["det"] = details.build(c, v)
     return v

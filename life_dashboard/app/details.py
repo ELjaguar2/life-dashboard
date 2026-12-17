@@ -167,7 +167,7 @@ def taches(c, v):
         due = ""
         if r["due"]:
             dd = r["due"][:10]; due = '<span class="%s"> · %s</span>' % ("am" if dd < t else "", "en retard : " + dfr(dd) if dd < t else ("aujourd'hui" if dd == t else dfr(dd)))
-        h += ('<form method="post" action="do/task/%d/done"><button class="task" type="submit" data-k="t%d"><i>○</i>%s%s</button></form>' % (r["id"], r["id"], E(r["title"]), due))
+        h += ('<form method="post" action="do/task/%d/done%s"><button class="task" type="submit" data-k="t%d"><i>○</i>%s%s</button></form>' % (r["id"], "?tv=1" if v.get("tv") else "", r["id"], E(r["title"]), due))
     return h
 
 def recurrences(c, v):

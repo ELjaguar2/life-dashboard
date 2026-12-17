@@ -324,8 +324,9 @@ def fragment(v):
              GR if x["progress"]["pct"] >= 100 else CY) for x in gl) + '<div class="clr"></div>') if gl else vide(*VIDE["objectifs"]),
         cid="objectifs", det=det.get("objectifs")))
     t = v["tasks"]
-    tb = "".join('<form method="post" action="do/task/%d/done"><button class="task" type="submit" data-k="t%d"><i>○</i>%s</button></form>' % (
-        x["id"], x["id"], E(x["title"])) for x in t) or '<div class="sub">Rien à faire pour le moment</div>'
+    tq = "?tv=1" if v.get("tv") else ""
+    tb = "".join('<form method="post" action="do/task/%d/done%s"><button class="task" type="submit" data-k="t%d"><i>○</i>%s</button></form>' % (
+        x["id"], tq, x["id"], E(x["title"])) for x in t) or '<div class="sub">Rien à faire pour le moment</div>'
     c.append(card("Tâches · %d faite%s" % (v["done_today"], "s" if v["done_today"] > 1 else ""), tb, cid="taches", det=det.get("taches")))
     c.append(card("À refaire", "".join('<div class="row"><span class="l late">%s</span><span class="r">%s</span></div>' % (
         E(o["name"]), jours(o["days_since"])) for o in v["overdue"]) or vide(*VIDE["recurrences"]), cid="recurrences", det=det.get("recurrences")))
@@ -339,12 +340,11 @@ def fragment(v):
     foot = ('<div class="foot" id="ft">Mis à jour à %02d:%02d:%02d%s</div>' % (
         v["now"].hour, v["now"].minute, v["now"].second,
         ' · <a href="reglages">Réglages</a>' + ("" if v["demo"] else ' · <form method="post" action="do/demo"><input type="hidden" name="state" value="on"><button type="submit">Mode démo</button></form>')))
-    nav = '<div class="nav"><a href="saisie">Saisie rapide</a></div>'
+    nav = "" if v.get("tv") else '<div class="nav"><a href="saisie">Saisie rapide</a></div>'
     return head_inner(v, nav) + hero + '<div class="cols" id="cols">' + "".join(c) + "</div>" + foot
 
 def dashboard(v, msg=""):
     import dashjs
-    nav = '<div class="nav"><a href="saisie">Saisie rapide</a></div>'
     flash = '<div class="msg">%s</div>' % E(msg) if msg else ""
     frag = fragment(v)
     hd_end = frag.index('<div class="card hero"')       # l'en-tête (#hd) est rendu dans .head, le reste dans #live

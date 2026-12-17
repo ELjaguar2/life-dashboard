@@ -74,7 +74,7 @@ function patch(html){var t=D.createElement('div'),a,i,n,o,key=null,act2=D.active
 function post(url,cb){var x=new XMLHttpRequest();x.open('POST',url,true);x.setRequestHeader('Content-Type','application/x-www-form-urlencoded');
  x.onreadystatechange=function(){if(x.readyState===4){cb();}};x.send('');}
 function refresh(){if(busy){return;}busy=true;
- var x=new XMLHttpRequest();x.open('GET',W.location.pathname+'?frag=1&_='+now(),true);
+ var x=new XMLHttpRequest();x.open('GET',W.location.pathname+'?frag=1'+(W.location.search.indexOf('tv=1')>=0?'&tv=1':(W.location.search.indexOf('tv=0')>=0?'&tv=0':''))+'&_='+now(),true);
  x.onreadystatechange=function(){if(x.readyState!==4){return;}busy=false;
   if(x.status===200){fails=0;lastRef=now();try{patch(x.responseText);}catch(e){}}
   else if(++fails>=3){W.location.reload();}};
