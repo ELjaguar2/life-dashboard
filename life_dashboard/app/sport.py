@@ -108,8 +108,9 @@ def sessions(c):
             out.append(idx[k])
         e = _ex(r)
         if e["kind"] == "sets":
-            lk = c.execute("SELECT kg FROM sport_loads WHERE exercise=? ORDER BY ts DESC, id DESC LIMIT 1", (e["name"],)).fetchone()
+            lk = c.execute("SELECT kg, est FROM sport_loads WHERE exercise=? ORDER BY ts DESC, id DESC LIMIT 1", (e["name"],)).fetchone()
             e["last_kg"] = lk[0] if lk else None
+            e["last_est"] = bool(lk[1]) if lk else False
         idx[k]["items"].append(e)
     return out
 
@@ -213,6 +214,22 @@ def handle(c, method, parts, q, body):
             c.commit(); return {"ok": True}
         if method == "DELETE" and rid:
             c.execute("DELETE FROM program_exercises WHERE id=?", (rid,)); c.commit(); return {"ok": True}
+    if parts[0] == "sport" and parts[1:] == ["loads"]:
+        if method == "GET":
+            sql, a = "SELECT id, ts, exercise, kg, est FROM sport_loads", []
+            if q.get("exercise"): sql += " WHERE exercise=?"; a.append(q["exercise"])
+            return {"loads": [dict(r) for r in c.execute(sql + " ORDER BY ts DESC, id DESC LIMIT 200", a)]}
+        if method == "POST":
+            b = body(); name = str(b.get("exercise") or "").strip()[:120]
+            if not c.execute("SELECT 1 FROM program_exercises WHERE name=?", (name,)).fetchone():
+                raise ApiError(400, "exercice inconnu : le nom doit être celui du programme (GET /api/program)")
+            try: kg = float(str(b.get("kg")).replace(",", "."))
+            except ValueError: raise ApiError(400, "kg : nombre attendu")
+            if not 0 < kg <= 500: raise ApiError(400, "kg : entre 0 et 500")
+            ts = api._parse_ts(b.get("date"))
+            est = 1 if str(b.get("estimated", "")).lower() in ("1", "true", "oui") else 0
+            cur = c.execute("INSERT INTO sport_loads(ts,exercise,kg,est) VALUES(?,?,?,?)", (ts, name, kg, est)); c.commit()
+            return {"ok": True, "id": cur.lastrowid}
     if parts[0] == "sport":
         if len(parts) == 1 and method == "GET":
             return summary(c)

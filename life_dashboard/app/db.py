@@ -58,6 +58,8 @@ def init():
     c.executescript(sport.SCHEMA)
     c.executescript(meals.SCHEMA)
     cols = [r[1] for r in c.execute("PRAGMA table_info(projects)")]
+    if "est" not in [r[1] for r in c.execute("PRAGMA table_info(sport_loads)")]:   # migration 0.8.0
+        c.execute("ALTER TABLE sport_loads ADD COLUMN est INTEGER DEFAULT 0")
     if "url" not in cols:                                   # migration 0.3.0
         c.execute("ALTER TABLE projects ADD COLUMN url TEXT")
     for k, v in DEFAULT_CONFIG.items():
