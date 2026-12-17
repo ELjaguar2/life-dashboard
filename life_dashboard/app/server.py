@@ -1,7 +1,7 @@
 import os, json, secrets, datetime, hmac, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
-import db, api, crud, views, render
+import db, api, crud, views, render, score, ai
 
 PORT = int(os.environ.get("LD_PORT", "8099"))
 OPTIONS = "/data/options.json"
@@ -80,7 +80,7 @@ class H(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         if path == "/health":
             return self._send(200, {"ok": True})
-        if method == "GET" and path in ("/", "/saisie"):
+        if method == "GET" and path in ("/", "/saisie", "/reglages"):
             return self._page(path, q)
         if method == "POST" and path.startswith("/do/"):
             return self._action(path[4:])
@@ -98,7 +98,7 @@ class H(BaseHTTPRequestHandler):
             c.close()
     MSG = {"task": "Tâche faite, bravo !", "event": "C'est noté.", "metric": "Mesure enregistrée.",
            "demo": "Mode démo : rien n'a été enregistré.", "demo_on": "Mode démo activé.", "demo_off": "Mode démo désactivé.",
-           "err": "Saisie non valide."}
+           "err": "Saisie non valide.", "cfg": "Réglages enregistrés."}
     def _redirect(self, to):
         self.send_response(303); self.send_header("Location", to); self.send_header("Content-Length", "0")
         self.end_headers()
@@ -107,7 +107,11 @@ class H(BaseHTTPRequestHandler):
         try:
             v = views.get(c); msg = self.MSG.get(q.get("m", ""), "")
             if path == "/":
+                if not v["demo"]: ai.maybe_generate()
                 return self._send(200, render.dashboard(v, msg), "text/html")
+            if path == "/reglages":
+                cfg = {r[0]: r[1] for r in c.execute("SELECT key,value FROM config WHERE key!='api_token'")}
+                return self._send(200, render.reglages(v, score.compute(c), cfg, msg), "text/html")
             acts, seen = [], set()
             for r in c.execute("SELECT action, name FROM recurring WHERE active=1 ORDER BY every_days"):
                 acts.append((r[0], r[1])); seen.add(r[0])
@@ -124,6 +128,18 @@ class H(BaseHTTPRequestHandler):
         form = {k: v[0] for k, v in parse_qs(self.rfile.read(min(n, 5000)).decode("utf-8", "replace")).items()}
         c = db.connect()
         try:
+            if what == "config":
+                ok = {"w_sleep", "w_goals", "w_tasks", "w_regularity", "sleep_goal_h", "calories_goal", "streak_min_score"}
+                try:
+                    for k, val in form.items():
+                        if k in ok:
+                            x = float(val.replace(",", "."))
+                            if x < 0 or x > (100 if k.startswith("w_") else 100000): raise ValueError
+                            c.execute("INSERT OR REPLACE INTO config(key,value) VALUES(?,?)", (k, ("%g" % x)))
+                    c.commit()
+                except ValueError:
+                    return self._redirect("../reglages?m=err")
+                return self._redirect("../reglages?m=cfg")
             if what == "demo":
                 on = form.get("state") == "on"
                 c.execute("INSERT OR REPLACE INTO config(key,value) VALUES('demo',?)", ("1" if on else "0",)); c.commit()
@@ -158,6 +174,14 @@ class H(BaseHTTPRequestHandler):
         if p == "last" and method == "GET": return api.last_time(c, q)
         if p == "alias" and method == "POST": return api.add_alias(c, self._body())
         if p == "summary" and method == "GET": return api.summary(c)
+        if p == "score" and method == "GET": return score.record(c)[0]
+        if p == "suggestions" and method == "GET": return ai.status(c)
+        if p == "suggestions/refresh" and method == "POST":
+            slot = ai.slot_due(c) or ("pm" if api.now().hour >= 12 else "am")
+            if ai.calls_today(c) >= ai.MAX_PER_DAY: raise api.ApiError(429, "plafond de %d appels IA par jour atteint" % ai.MAX_PER_DAY)
+            res, err = ai.generate(slot)
+            if err: raise api.ApiError(502, err)
+            return {"ok": True, "slot": slot, "suggestions": res, "calls_today": ai.calls_today(c)}
         r = crud.handle(c, method, p.split("/"), q, self._body)
         if r is not None: return r
         raise api.ApiError(404, "route inconnue : %s %s" % (method, p))

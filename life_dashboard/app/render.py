@@ -136,7 +136,7 @@ def dashboard(v, msg=""):
     if v["score"]:
         sc = v["score"]; win = sc["window"]; k = min(sc["streak"] or 0, win)
         dots = "".join('<span%s>●</span>' % ("" if i < k else ' class="off"') for i in range(win))
-        c.append(card("Ma journée", '<div class="big">%s <small>/ 10</small></div><div class="sub">Jour %d sur %d</div><div class="dots">%s</div>' % (
+        c.append(card("Ma journée", '<div class="big">%s <small>/ 10</small></div><div class="sub">Jour %d sur %d · <a href="reglages">comment ?</a></div><div class="dots">%s</div>' % (
             num(sc["value"]), k, win, dots)))
     if v["goals"]:
         c.append(card("Objectifs", "".join('<div class="row"><span class="l">%s</span><span class="r">%s / %s</span></div>%s' % (
@@ -162,7 +162,7 @@ def dashboard(v, msg=""):
     flash = '<div class="msg">%s</div>' % E(msg) if msg else ""
     foot = ('<div class="foot">Mis à jour à %02d:%02d:%02d%s</div>' % (
         v["now"].hour, v["now"].minute, v["now"].second,
-        "" if v["demo"] else ' · <form method="post" action="do/demo"><input type="hidden" name="state" value="on"><button type="submit">Mode démo</button></form>'))
+        ' · <a href="reglages">Réglages</a>' + ("" if v["demo"] else ' · <form method="post" action="do/demo"><input type="hidden" name="state" value="on"><button type="submit">Mode démo</button></form>')))
     return page("Life Dashboard", demo_banner(v) + '<div class="wrap">' + head(v, nav) + flash + '<div class="cols">' + "".join(c) + "</div>" + foot + "</div>")
 
 def saisie(v, actions, last_weight, msg=""):
@@ -178,3 +178,25 @@ def saisie(v, actions, last_weight, msg=""):
     nav = '<div class="nav"><a href="./">Tableau de bord</a></div>'
     flash = '<div class="msg">%s</div>' % E(msg) if msg else ""
     return page("Saisie rapide", demo_banner(v) + '<div class="wrap">' + head(v, nav) + flash + body + "</div>", 300)
+
+def reglages(v, sc, cfg, msg=""):
+    rows = ""
+    for k, it in sc["components"].items():
+        val = "pas de donnée aujourd'hui" if it["value"] is None else "%d %%" % round(it["value"] * 100)
+        rows += ('<div class="row"><span class="l">%s <span class="sub">(%s)</span></span><span class="r">%s</span></div>'
+                 '<input class="in" type="number" min="0" max="100" name="w_%s" value="%d">'
+                 '<div class="sub">%s</div>') % (E(it["label"]), val, "poids", k, int(it["weight"]), E(it["how"]))
+    score = "–" if sc["score"] is None else num(sc["score"])
+    f1 = ('<div class="big">%s <small>/ 10</small></div><div class="sub">Note = 10 × moyenne pondérée des critères '
+          'disponibles. Un critère sans donnée est ignoré (pas de pénalité) ; poids à 0 = critère désactivé.</div>' % score)
+    form = ('<form method="post" action="do/config">%s'
+            '<h2 style="margin-top:14px">Objectifs et série</h2>'
+            '<div class="sub">Objectif sommeil (heures)</div><input class="in" type="number" step="0.5" name="sleep_goal_h" value="%s">'
+            '<div class="sub">Objectif calories par jour</div><input class="in" type="number" name="calories_goal" value="%s">'
+            '<div class="sub">Note minimale pour compter un jour dans la série</div><input class="in" type="number" step="0.5" name="streak_min_score" value="%s">'
+            '<button class="go" type="submit">Enregistrer</button></form>') % (
+        rows, E(cfg.get("sleep_goal_h", "8")), E(cfg.get("calories_goal", "2000")), E(cfg.get("streak_min_score", "6")))
+    nav = '<div class="nav"><a href="./">Tableau de bord</a></div>'
+    flash = '<div class="msg">%s</div>' % E(msg) if msg else ""
+    body = '<div class="cols">%s%s</div>' % (card("Note du jour", f1), card("Réglages", form))
+    return page("Réglages", demo_banner(v) + '<div class="wrap">' + head(v, nav) + flash + body + "</div>", 600)

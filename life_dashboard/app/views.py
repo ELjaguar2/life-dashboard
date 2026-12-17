@@ -1,6 +1,6 @@
 """Construit le modèle de données de la page (réel ou démo)."""
 import json, datetime
-import db, api, crud, ha
+import db, api, crud, ha, score, ai
 
 def _cfg(c, k, d=None):
     r = c.execute("SELECT value FROM config WHERE key=?", (k,)).fetchone()
@@ -42,12 +42,12 @@ def build(c):
     missions = [crud._mission(c, m) for m in c.execute("SELECT * FROM missions WHERE status='active' ORDER BY id LIMIT 4")]
     dormant = sorted([p for p in (crud._project(c, p) for p in c.execute("SELECT * FROM projects WHERE status='active'"))
                       if (p["days_since_progress"] or 0) >= 7], key=lambda p: -(p["days_since_progress"] or 0))[:3]
-    sc = c.execute("SELECT * FROM daily_scores ORDER BY day DESC LIMIT 1").fetchone()
-    sug = [r[0] for r in c.execute("SELECT content FROM suggestions WHERE day=(SELECT MAX(day) FROM suggestions) ORDER BY slot")]
+    sc, streak = score.record(c)
+    sug = ai.latest(c)
     return {"demo": False, "now": tn, "weather": ha.weather(c), "sleep": sleep, "weight": weight,
             "calories": calories, "goals": goals, "tasks": tasks, "done_today": done, "overdue": overdue,
             "missions": missions, "dormant": dormant, "suggestions": sug,
-            "score": {"value": sc["score"], "streak": sc["streak"], "window": int(_cfg(c, "streak_window", 7))} if sc else None}
+            "score": {"value": sc["score"], "streak": streak, "window": int(_cfg(c, "streak_window", 7))} if sc["score"] is not None else None}
 
 def demo():
     tn = api.now()

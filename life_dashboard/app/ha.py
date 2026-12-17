@@ -48,3 +48,22 @@ def weather(conn):
                    "label": label, "icon": icon, "humidity": a.get("humidity")}
     _cache["w"] = (time.time(), out)
     return out
+
+def call_service(domain, service, data, timeout=90):
+    """Appelle un service HA avec réponse (usage, pas de modification de config)."""
+    tok = os.environ.get("SUPERVISOR_TOKEN")
+    if not tok:
+        raise RuntimeError("pas de jeton Supervisor")
+    rq = urllib.request.Request("http://supervisor/core/api/services/%s/%s?return_response" % (domain, service),
+                                data=json.dumps(data).encode("utf-8"),
+                                headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+    return json.load(urllib.request.urlopen(rq, timeout=timeout))
+
+def find_entity(conn, key, prefix):
+    r = conn.execute("SELECT value FROM config WHERE key=?", (key,)).fetchone()
+    if r and r[0]:
+        return r[0]
+    for s in _get("states") or []:
+        if s.get("entity_id", "").startswith(prefix):
+            return s["entity_id"]
+    return ""
