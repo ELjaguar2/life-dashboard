@@ -1,0 +1,105 @@
+# Life Dashboard
+
+Add-on Home Assistant : une **mémoire de vie** (SQLite) et un **dashboard** pour un vieil iPad (iOS 9) et une TV Google TV,
+relié à Jarvis (agent Claude du pipeline Assist de HA).
+
+- Dashboard : `http://<ip-du-pi>:8099/` (rafraîchi toutes les 60 s ; HTML/CSS seulement, compatible iOS 9)
+- Saisie rapide : `/saisie` · Réglages : `/reglages` · API : `/api/*` (jeton obligatoire)
+- Aussi disponible dans le panneau latéral de HA (ingress).
+
+## Installation
+
+1. Dépôt GitHub privé `ELjaguar2/life-dashboard` : un `git push` déclenche GitHub Actions, qui construit l'image arm64
+   `ghcr.io/eljaguar2/life-dashboard-aarch64` (publique).
+2. Copier l'add-on dans le dossier des add-ons locaux du Pi (`/addons/life_dashboard`, soit `/local_apps/life_dashboard` en SSH) :
+
+   ```
+   tar -C life_dashboard -cf - config.yaml Dockerfile app | ssh -i ~/.ssh/ha_pi root@<ip> 'tar -C /local_apps/life_dashboard -xf -'
+   ha store reload
+   ha addons install local_life_dashboard      # première fois ; ensuite : ha addons update local_life_dashboard
+   ```
+3. Ne **jamais** construire l'image sur le Pi (RAM insuffisante). Vérifier `free -m` avant de déployer.
+4. Option `api_token` de l'add-on : jeton de l'API. Vide, l'add-on en génère un et le garde en base.
+   Le jeton ne va ni dans le dépôt ni dans les réponses (côté HA : `secrets.yaml`, clé `ld_auth`, valeur `Bearer <jeton>`).
+5. Config HA associée (dossier `ha_config/`) : `rest_commands.yaml` (inclus par `rest_command:`) et les trois scripts
+   `ld_*` à ajouter à `scripts.yaml`. Le bloc de prompt de Jarvis est dans `docs/prompt_memoire_de_vie.md`.
+
+Développement local : `LD_PORT=8199 LD_DB=C:/chemin/test.db python life_dashboard/app/server.py`
+(la base de test doit être hors du dépôt et ne doit pas utiliser `/tmp`).
+
+## Architecture
+
+```
+life_dashboard/
+  config.yaml, Dockerfile
+  app/
+    server.py   serveur HTTP (bibliothèque standard, aucune dépendance), routage, jeton
+    db.py       schéma SQLite, migrations, résolution des synonymes d'actions
+    api.py      événements, « dernière fois », résumé du jour
+    crud.py     tâches, projets, objectifs, récurrences, missions, métriques, config
+    score.py    note du jour et série
+    ai.py       suggestions IA (2 appels par jour maximum, via l'entité AI Task de HA)
+    ha.py       lecture seule de HA (météo) via le Supervisor
+    views.py, render.py   pages HTML
+ha_config/      ce qui est ajouté à HA (rest_command, scripts)
+tools/ha_ws.py  outil websocket HA
+docs/           prompt de Jarvis, pistes (capteurs, MCP)
+```
+
+Mémoire : environ 31 Mo. Python standard uniquement, pas de framework.
+
+## Schéma de la base (`/data/life.db`, mode WAL)
+
+| Table | Rôle |
+|---|---|
+| `events` | journal : `ts`, `category`, `action` (forme canonique), `note`, `value`, `source` |
+| `aliases` | synonymes → action canonique (appris automatiquement) |
+| `recurring` | actions à répéter tous les N jours (alerte « en retard ») |
+| `metrics` | une valeur par jour et par type (`sleep_h`, `weight`, `calories`, pas…), clé `(day, kind)` |
+| `goals` | objectifs (sur des événements ou des métriques, par période) |
+| `projects`, `tasks` | projets (avec `url`, dernière avancée) et tâches |
+| `missions`, `mission_steps` | missions découpées en étapes, avancement en % |
+| `daily_scores` | note du jour, détail et série |
+| `suggestions` | suggestions IA du jour (créneaux `am` / `pm`) |
+| `config` | réglages (démo, objectifs, poids de la note, entité météo/AI Task…) |
+
+## API REST
+
+En-tête `Authorization: Bearer <jeton>` (ou le jeton nu). Réponses en JSON ; erreurs : `{"error": …}` avec le code HTTP.
+
+| Méthode et route | Effet |
+|---|---|
+| `POST /api/events` | note une action `{action, note?, value?, date?, category?, source?}` (date AAAA-MM-JJ ou ISO) |
+| `GET /api/events?action=&limit=` · `DELETE /api/events/<id>` | liste / supprime |
+| `GET /api/last?q=…` | dernière fois qu'une chose a été faite (synonymes et fautes tolérés) |
+| `POST /api/alias` | `{alias, action}` |
+| `GET /api/summary` | résumé du jour (champ `message` prêt à être lu) |
+| `GET /api/score` | note du jour et série |
+| `GET /api/suggestions` · `POST /api/suggestions/refresh` | suggestions IA (plafond de 2 appels par jour) |
+| `GET/POST /api/{tasks,projects,goals,recurring,missions}` · `GET/PATCH/DELETE …/<id>` | CRUD (`?status=` pour filtrer) |
+| `POST /api/tasks/<id>/done` · `/undo` | terminer / rouvrir une tâche |
+| `POST /api/projects/<id>/progress` | marque une avancée |
+| `POST /api/missions/<id>/steps` · `POST /api/steps/<id>/done` · `/undo` · `DELETE /api/steps/<id>` | étapes de mission |
+| `GET /api/metrics?days=&kind=` · `POST /api/metrics` · `DELETE /api/metrics/<jour>/<type>` | métriques |
+| `GET/PATCH /api/config` | réglages |
+| `GET /health` | sans jeton |
+
+## Sauvegarde et restauration
+
+Tout l'état est dans `/data/life.db` (+ `-wal`, `-shm`), inclus dans les sauvegardes HA de l'add-on.
+- **Sauvegarde HA** : `ha backups new --name … --addons local_life_dashboard` (une seule à la fois, prévenir avant).
+- **Copie de la base** : add-on arrêté (ou via `sqlite3 life.db ".backup copie.db"`), récupérer `/data/life.db`.
+- **Restauration** : `ha backups restore <slug> --addons local_life_dashboard`, ou arrêter l'add-on, remplacer `life.db`
+  (supprimer les `-wal`/`-shm`), redémarrer.
+- Sauvegardes existantes : `f52643bc` (avant projet), `29c25d2a` (avant Phase 2).
+
+## Plafonds et garde-fous
+
+- IA : 2 appels par jour maximum (`MAX_PER_DAY` dans `ai.py`), via l'entité AI Task de HA : aucune clé API dans l'add-on.
+- Mode démo (activé par défaut) : données fictives affichées, la base réelle n'est pas touchée. Un clic sur le bandeau le coupe.
+- L'add-on ne fait que **lire** HA (météo). Il n'écrit rien dans HA.
+
+## Pistes
+
+- `docs/capteurs.md` : import quotidien des capteurs HA (à activer après accord).
+- `docs/mcp.md` : serveur MCP pour que Claude lise/écrive la base (documenté, non implémenté).
