@@ -1,67 +1,117 @@
-"""HTML/CSS côté serveur. Contraintes iOS 9 : pas de grid, de flexbox, de gap, de var(), de JS."""
+"""HTML/CSS côté serveur. Contraintes iOS 9 : pas de grid, de flexbox, de gap, de var(), de JS.
+Style HUD « Jarvis » : fond nuit, cyan lumineux, jauges et courbes en SVG inline."""
 from html import escape as E
-import datetime
+import datetime, math
 
 MOIS = "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()
 JOURS = "lundi mardi mercredi jeudi vendredi samedi dimanche".split()
 
+CY, GR, AM = "#35e0ff", "#4be0a0", "#ffbe5c"
+
 CSS = """
 *{-webkit-box-sizing:border-box;box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{background:#050b1c;background:-webkit-linear-gradient(top,#050b1c 0%,#0a1633 100%);background:linear-gradient(to bottom,#050b1c 0%,#0a1633 100%);
- background-attachment:fixed;color:#e8f4ff;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:20px;line-height:1.35;
+body{background:#02060f;background:-webkit-radial-gradient(50% 0%,ellipse farthest-corner,#0b2147 0%,#050d22 45%,#02060f 100%);
+ background:radial-gradient(ellipse farthest-corner at 50% 0%,#0b2147 0%,#050d22 45%,#02060f 100%);background-attachment:fixed;
+ color:#dff4ff;font-family:"Avenir Next","Helvetica Neue","Segoe UI",Helvetica,Arial,sans-serif;font-weight:300;font-size:20px;line-height:1.35;
  -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0)}
 a{color:#35e0ff;text-decoration:none}
-.wrap{padding:14px 14px 30px 14px;max-width:1900px;margin:0 auto}
-.head{overflow:hidden;padding:4px 10px 12px 10px;border-bottom:1px solid rgba(53,224,255,.25);margin-bottom:14px}
-.clock{float:left;font-size:72px;font-weight:100;line-height:1;letter-spacing:-2px;color:#fff;text-shadow:0 0 18px rgba(53,224,255,.45)}
-.date{float:left;margin:16px 0 0 20px;font-size:26px;font-weight:300;color:#bfe9ff}
-.meteo{float:right;text-align:right;font-size:24px;font-weight:300}
-.meteo b{font-size:44px;font-weight:200;color:#fff}
-.nav{float:right;margin:6px 0 0 18px;font-size:18px}
-.nav a,.btn{display:inline-block;border:1px solid rgba(53,224,255,.6);border-radius:8px;padding:8px 16px;color:#35e0ff;background:rgba(53,224,255,.08)}
-.cols{-webkit-column-count:3;-moz-column-count:3;column-count:3;-webkit-column-gap:14px;column-gap:14px}
-.card{display:inline-block;width:100%;margin:0 0 14px 0;padding:14px 18px 16px 18px;vertical-align:top;
+.wrap{padding:14px 18px 30px 18px;max-width:1900px;margin:0 auto}
+.head{position:relative;overflow:hidden;padding:4px 6px 14px 6px;border-bottom:1px solid rgba(53,224,255,.35);margin-bottom:16px;
+ -webkit-box-shadow:0 8px 14px -12px rgba(53,224,255,.7);box-shadow:0 8px 14px -12px rgba(53,224,255,.7)}
+.orb{float:left;position:relative;width:78px;height:78px;margin:0 22px 0 0}
+.orb i{position:absolute;display:block;border-radius:50%}
+.orb .o1{top:0;left:0;width:78px;height:78px;border:2px solid rgba(53,224,255,.25);border-top-color:#35e0ff;border-bottom-color:#35e0ff;
+ -webkit-animation:spin 14s linear infinite;animation:spin 14s linear infinite}
+.orb .o2{top:11px;left:11px;width:56px;height:56px;border:1px dashed rgba(53,224,255,.6);
+ -webkit-animation:spinr 22s linear infinite;animation:spinr 22s linear infinite}
+.orb .o3{top:25px;left:25px;width:28px;height:28px;background:#bff6ff;
+ -webkit-box-shadow:0 0 14px 4px rgba(53,224,255,.9),0 0 34px 10px rgba(53,224,255,.45);box-shadow:0 0 14px 4px rgba(53,224,255,.9),0 0 34px 10px rgba(53,224,255,.45);
+ -webkit-animation:pulse 4s ease-in-out infinite;animation:pulse 4s ease-in-out infinite}
+.clock{float:left;font-size:76px;font-weight:100;line-height:1;letter-spacing:4px;color:#fff;
+ text-shadow:0 0 10px rgba(53,224,255,.9),0 0 30px rgba(53,224,255,.5)}
+.date{float:left;margin:10px 0 0 24px;font-size:24px;font-weight:200;letter-spacing:3px;text-transform:uppercase;color:#9fdcf5}
+.date small{display:block;margin-top:4px;font-size:13px;letter-spacing:5px;color:#35e0ff;text-shadow:0 0 8px rgba(53,224,255,.8)}
+.meteo{float:right;text-align:right;font-size:20px;font-weight:200;letter-spacing:2px;text-transform:uppercase;color:#9fdcf5}
+.meteo b{font-size:46px;font-weight:100;color:#fff;letter-spacing:0;text-shadow:0 0 14px rgba(53,224,255,.7)}
+.nav{float:right;margin:8px 0 0 20px;font-size:15px;letter-spacing:3px;text-transform:uppercase}
+.nav a,.btn{display:inline-block;border:1px solid rgba(53,224,255,.7);padding:9px 18px;color:#35e0ff;background:rgba(53,224,255,.08);
+ -webkit-box-shadow:0 0 12px rgba(53,224,255,.3);box-shadow:0 0 12px rgba(53,224,255,.3);text-shadow:0 0 8px rgba(53,224,255,.7)}
+.cols{-webkit-column-count:3;-moz-column-count:3;column-count:3;-webkit-column-gap:16px;column-gap:16px}
+.card{position:relative;display:inline-block;width:100%;margin:0 0 16px 0;padding:16px 20px 18px 20px;vertical-align:top;
  -webkit-column-break-inside:avoid;page-break-inside:avoid;break-inside:avoid;
- background:rgba(10,28,60,.78);border:1px solid rgba(53,224,255,.3);border-radius:12px;
- -webkit-box-shadow:0 0 22px rgba(53,224,255,.08) inset;box-shadow:0 0 22px rgba(53,224,255,.08) inset}
-.card h2{margin:0 0 8px 0;font-size:15px;font-weight:400;letter-spacing:3px;text-transform:uppercase;color:#35e0ff}
-.big{font-size:54px;font-weight:200;line-height:1.1;color:#fff}
-.big small{font-size:24px;color:#8fb6d6;font-weight:300}
-.sub{color:#8fb6d6;font-size:18px}
-.row{margin:8px 0;overflow:hidden}
+ background:#06142e;background:rgba(6,20,46,.82);border:1px solid rgba(53,224,255,.28);border-radius:2px;
+ -webkit-box-shadow:0 0 18px rgba(53,224,255,.12),0 0 26px rgba(53,224,255,.05) inset;box-shadow:0 0 18px rgba(53,224,255,.12),0 0 26px rgba(53,224,255,.05) inset}
+.card:before,.card:after{content:"";position:absolute;width:18px;height:18px;border:2px solid #7ff0ff}
+.card:before{top:-2px;left:-2px;border-right:0;border-bottom:0}
+.card:after{bottom:-2px;right:-2px;border-left:0;border-top:0}
+.card h2{margin:0 0 10px 0;font-size:14px;font-weight:400;letter-spacing:5px;text-transform:uppercase;color:#35e0ff;text-shadow:0 0 8px rgba(53,224,255,.8)}
+.card h2:before{content:"";display:inline-block;width:7px;height:7px;margin:0 10px 1px 0;background:#35e0ff;-webkit-box-shadow:0 0 8px #35e0ff;box-shadow:0 0 8px #35e0ff}
+.hero{width:100%;padding-top:34px;padding-bottom:20px}
+.g3{float:left;width:33.33%;padding:0 10px;text-align:center}
+.g3 .cap{margin-top:10px;font-size:14px;letter-spacing:4px;text-transform:uppercase;color:#35e0ff;text-shadow:0 0 8px rgba(53,224,255,.8)}
+.g3 .sub{margin-top:2px}
+.clr{clear:both;height:0;overflow:hidden}
+.gbox{position:relative;max-width:290px;margin:0 auto}
+.gsq{padding-bottom:100%}
+.gbox svg{position:absolute;top:0;left:0;width:100%;height:100%}
+.gtxt{position:absolute;left:0;right:0;top:50%;-webkit-transform:translateY(-50%);transform:translateY(-50%);text-align:center}
+.gnum{font-size:68px;font-weight:100;line-height:1;color:#fff;text-shadow:0 0 12px rgba(53,224,255,.8),0 0 30px rgba(53,224,255,.4)}
+.gnum small{font-size:24px;font-weight:200;color:#8fc6e0;text-shadow:none}
+.glab{margin-top:6px;font-size:13px;letter-spacing:3px;text-transform:uppercase;color:#8fc6e0}
+.spin1,.spin2{position:absolute;border-radius:50%}
+.spin1{top:-4%;left:-4%;width:108%;height:108%;border:1px dashed rgba(53,224,255,.38);-webkit-animation:spin 60s linear infinite;animation:spin 60s linear infinite}
+.spin2{top:-7%;left:-7%;width:114%;height:114%;border:2px solid rgba(53,224,255,0);border-top-color:rgba(53,224,255,.55);border-left-color:rgba(53,224,255,.2);
+ -webkit-animation:spinr 26s linear infinite;animation:spinr 26s linear infinite}
+.mini{float:left;width:33.33%;padding:6px 6px 8px 6px;text-align:center}
+.mini .gnum{font-size:24px;text-shadow:0 0 8px rgba(53,224,255,.8)}
+.mini .nm{margin-top:5px;font-size:14px;letter-spacing:1px;color:#cfeaf7;line-height:1.2}
+.big{font-size:60px;font-weight:100;line-height:1.1;color:#fff;text-shadow:0 0 12px rgba(53,224,255,.75),0 0 28px rgba(53,224,255,.35)}
+.big small{font-size:24px;font-weight:200;color:#8fc6e0;text-shadow:none}
+.sub{color:#8fc6e0;font-size:17px;letter-spacing:1px}
+.row{margin:9px 0;overflow:hidden}
 .row .l{float:left;max-width:68%}
-.row .r{float:right;color:#8fb6d6}
-.pbar{height:14px;margin:5px 0 2px 0;background:rgba(255,255,255,.12);border-radius:7px;overflow:hidden}
-.pfill{height:100%;background:#35e0ff;border-radius:7px}
-.pfill.ok{background:#4be0a0}
-.bars{height:60px;font-size:0;white-space:nowrap;margin-top:8px}
-.bar{display:inline-block;vertical-align:bottom;background:#35e0ff;border-radius:3px 3px 0 0}
-.bar.none{background:rgba(255,255,255,.14)}
-.labs{font-size:0;white-space:nowrap}
-.labs span{display:inline-block;font-size:13px;overflow:hidden;text-align:center;color:#6d94b4}
-.task{display:block;width:100%;margin:6px 0;padding:12px 14px;text-align:left;font-size:21px;color:#e8f4ff;font-family:inherit;
- background:rgba(53,224,255,.07);border:1px solid rgba(53,224,255,.35);border-radius:10px;-webkit-appearance:none}
-.task i{font-style:normal;color:#35e0ff;margin-right:10px}
-.late{color:#ffbe5c}
-.dots{font-size:30px;letter-spacing:4px;color:#35e0ff}
-.dots .off{color:rgba(255,255,255,.2)}
-.sug{margin:8px 0;padding-left:14px;border-left:3px solid #35e0ff;color:#d6ecff}
-.demo{background:#ffbe5c;color:#1a1200;padding:10px 16px;font-size:18px;overflow:hidden}
+.row .r{float:right;color:#8fc6e0;letter-spacing:1px}
+.pbar{height:6px;margin:6px 0 4px 0;background:rgba(53,224,255,.14);overflow:hidden}
+.pfill{height:100%;background:#35e0ff;-webkit-box-shadow:0 0 10px #35e0ff;box-shadow:0 0 10px #35e0ff}
+.pfill.ok{background:#4be0a0;-webkit-box-shadow:0 0 10px #4be0a0;box-shadow:0 0 10px #4be0a0}
+.cbox{position:relative;width:100%;margin-top:8px}
+.csq{padding-bottom:30%}
+.cbox svg{position:absolute;top:0;left:0;width:100%;height:100%}
+.labs{font-size:0;white-space:nowrap;margin-top:2px}
+.labs span{display:inline-block;font-size:12px;letter-spacing:1px;overflow:hidden;text-align:center;color:#5f93b3}
+.task{display:block;width:100%;margin:7px 0;padding:12px 14px;text-align:left;font-size:20px;font-weight:300;color:#e8f6ff;font-family:inherit;
+ background:rgba(53,224,255,.06);border:1px solid rgba(53,224,255,.4);border-left:3px solid #35e0ff;border-radius:2px;-webkit-appearance:none}
+.task i{font-style:normal;color:#35e0ff;margin-right:10px;text-shadow:0 0 8px #35e0ff}
+.late{color:#ffbe5c;text-shadow:0 0 8px rgba(255,190,92,.5)}
+.dots{font-size:22px;letter-spacing:6px;color:#35e0ff;text-shadow:0 0 8px rgba(53,224,255,.9)}
+.dots .off{color:rgba(53,224,255,.2);text-shadow:none}
+.sug{margin:10px 0;padding-left:14px;border-left:2px solid #35e0ff;color:#d6ecff;-webkit-box-shadow:-6px 0 10px -8px #35e0ff;box-shadow:-6px 0 10px -8px #35e0ff}
+.demo{background:#ffbe5c;color:#1a1200;padding:10px 16px;font-size:16px;letter-spacing:1px;overflow:hidden}
 .demo form{float:right;margin:0}
-.demo button{font-size:16px;padding:4px 14px;border-radius:6px;border:1px solid #1a1200;background:#fff3d6;color:#1a1200}
-.foot{clear:both;padding:6px 10px;color:#4f7391;font-size:14px}
+.demo button{font-size:15px;padding:4px 14px;border-radius:2px;border:1px solid #1a1200;background:#fff3d6;color:#1a1200}
+.foot{clear:both;padding:6px 10px;color:#3f6a88;font-size:13px;letter-spacing:2px;text-transform:uppercase}
 .foot form{display:inline}
-.foot button{background:none;border:0;color:#4f7391;font-size:14px;text-decoration:underline;font-family:inherit}
-.msg{background:rgba(75,224,160,.15);border:1px solid #4be0a0;color:#bff5dc;padding:10px 16px;margin-bottom:14px;border-radius:10px}
+.foot button{background:none;border:0;color:#3f6a88;font-size:13px;letter-spacing:2px;text-transform:uppercase;text-decoration:underline;font-family:inherit}
+.msg{background:rgba(75,224,160,.12);border:1px solid #4be0a0;color:#bff5dc;padding:10px 16px;margin-bottom:14px}
 .k{display:inline-block;width:49%;margin:0 0 8px 0;vertical-align:top}
-.k button,.in{width:98%;display:block;margin:0 auto;font-size:24px;padding:20px 8px;border-radius:12px;font-family:inherit;color:#e8f4ff;
- background:rgba(53,224,255,.1);border:1px solid rgba(53,224,255,.55);-webkit-appearance:none}
-.in{background:rgba(255,255,255,.07);text-align:center;margin:6px 0}
-.go{width:100%;font-size:24px;padding:18px;border-radius:12px;border:1px solid #35e0ff;background:rgba(53,224,255,.25);color:#fff;font-family:inherit;margin-top:6px;-webkit-appearance:none}
-@media (max-width:1100px){.cols{-webkit-column-count:2;column-count:2}.clock{font-size:60px}}
-@media (max-width:640px){.cols{-webkit-column-count:1;column-count:1}.meteo,.nav{float:none;text-align:left;clear:both;margin:8px 0 0 0}.date{margin-top:8px}}
-@media (min-width:1500px){body{font-size:24px}.big{font-size:64px}.clock{font-size:90px}}
+.k button,.in{width:98%;display:block;margin:0 auto;font-size:23px;font-weight:300;padding:20px 8px;border-radius:2px;font-family:inherit;color:#e8f6ff;
+ background:rgba(53,224,255,.08);border:1px solid rgba(53,224,255,.6);-webkit-appearance:none}
+.in{background:rgba(255,255,255,.05);text-align:center;margin:6px 0}
+.go{width:100%;font-size:22px;letter-spacing:3px;text-transform:uppercase;padding:18px;border-radius:2px;border:1px solid #35e0ff;background:rgba(53,224,255,.22);color:#fff;font-family:inherit;margin-top:6px;
+ -webkit-appearance:none;-webkit-box-shadow:0 0 14px rgba(53,224,255,.4);box-shadow:0 0 14px rgba(53,224,255,.4)}
+@-webkit-keyframes spin{from{-webkit-transform:rotate(0deg)}to{-webkit-transform:rotate(360deg)}}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@-webkit-keyframes spinr{from{-webkit-transform:rotate(360deg)}to{-webkit-transform:rotate(0deg)}}
+@keyframes spinr{from{transform:rotate(360deg)}to{transform:rotate(0deg)}}
+@-webkit-keyframes pulse{0%,100%{opacity:.65}50%{opacity:1}}
+@keyframes pulse{0%,100%{opacity:.65}50%{opacity:1}}
+@media (max-width:1100px){.cols{-webkit-column-count:2;column-count:2}.clock{font-size:60px}.gnum{font-size:54px}}
+@media (max-width:640px){.cols{-webkit-column-count:1;column-count:1}.meteo,.nav{float:none;text-align:left;clear:both;margin:8px 0 0 0}.date{margin-top:8px}
+ .g3{float:none;width:100%;padding:8px 0}}
+@media (min-width:1500px){body{font-size:24px}.big{font-size:72px}.clock{font-size:96px}.gnum{font-size:84px}.gbox{max-width:340px}
+ .orb{width:96px;height:96px}.orb .o1{width:96px;height:96px}.orb .o2{top:14px;left:14px;width:68px;height:68px}.orb .o3{top:31px;left:31px;width:34px;height:34px}
+ .sub{font-size:20px}.card h2{font-size:16px}.mini .gnum{font-size:30px}.mini .nm{font-size:17px}.task{font-size:23px}}
 """
 
 def num(x, d=1):
@@ -80,23 +130,63 @@ def jours(n):
     if n is None: return "jamais fait"
     return "aujourd'hui" if n <= 0 else ("hier" if n == 1 else "il y a %d jours" % n)
 
-def card(title, body):
-    return '<div class="card"><h2>%s</h2>%s</div>' % (E(title), body)
+def card(title, body, cls=""):
+    return '<div class="card %s"><h2>%s</h2>%s</div>' % (cls, E(title), body)
 
 def pbar(pct, cls=""):
     return '<div class="pbar"><div class="pfill %s" style="width:%d%%"></div></div>' % (cls, max(0, min(100, int(pct))))
 
-def spark(values, labels, goal=None):
+_C = 2 * math.pi * 45
+
+def ring(pct, color=CY):
+    """Jauge circulaire SVG : piste, halo, arc, graduations."""
+    p = max(0.0, min(100.0, float(pct or 0))); d = _C * p / 100.0
+    arc = ('<circle cx="50" cy="50" r="45" fill="none" stroke="%s" stroke-width="%s" stroke-linecap="round" %s '
+           'stroke-dasharray="%.1f %.1f" transform="rotate(-90 50 50)"/>')
+    glow = arc % (color, "9", 'stroke-opacity=".28"', d, _C)
+    main = arc % (color, "3.6", "", d, _C)
+    return ('<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="%s" stroke-opacity=".16" stroke-width="3.6"/>'
+            '<circle cx="50" cy="50" r="48.6" fill="none" stroke="%s" stroke-opacity=".5" stroke-width="1.6" stroke-dasharray="0.7 4.3"/>'
+            '%s%s</svg>') % (color, color, glow if p > 0 else "", main if p > 0 else "")
+
+def gauge(pct, big, small, label, color=CY, spin=False):
+    """Jauge circulaire : grand chiffre au centre, légende sous le cercle (bloc .g3)."""
+    sp = '<div class="spin1"></div><div class="spin2"></div>' if spin else ""
+    return ('<div class="g3"><div class="gbox">%s<div class="gsq"></div>%s<div class="gtxt"><div class="gnum">%s%s</div></div></div>'
+            '<div class="cap">%s</div></div>') % (sp, ring(pct, color), big, (" <small>%s</small>" % small) if small else "", E(label))
+
+def mini(pct, big, name, color=CY):
+    return ('<div class="mini"><div class="gbox" style="max-width:112px"><div class="gsq"></div>%s<div class="gtxt"><div class="gnum">%s</div></div></div>'
+            '<div class="nm">%s</div></div>') % (ring(pct, color), big, E(name))
+
+def curve(values, labels, goal=None, uid="c"):
+    """Courbe SVG (zone + trait + dernier point) ; une cellule de largeur égale par jour."""
     vs = [v for v in values if v is not None]
     if not vs: return '<div class="sub">Pas encore de mesures</div>'
-    hi = max(vs + ([goal] if goal else [])); lo = min(vs)
-    lo = lo - (hi - lo) * 0.6 if hi > lo else lo * 0.5
-    n = len(values); w = 100.0 / n; bw = "width:%.2f%%;margin-right:%.2f%%" % (w * 0.82, w * 0.18)
-    bars = "".join('<div class="bar%s" style="%s;height:%dpx"></div>' % (
-        "" if v is not None else " none", bw,
-        6 if v is None else 10 + int(46.0 * (v - lo) / (hi - lo if hi > lo else 1))) for v in values)
-    labs = "".join('<span style="%s">%s</span>' % (bw, E(l)) for l in labels)
-    return '<div class="bars">%s</div><div class="labs">%s</div>' % (bars, labs)
+    hi = max(vs + ([goal] if goal else [])); lo = min(vs + ([goal] if goal else []))
+    if hi - lo < 1e-6: hi, lo = hi + 1, lo - 1
+    pad = (hi - lo) * 0.15; hi += pad; lo -= pad
+    W, H, n = 300.0, 90.0, len(values)
+    xy = [((i + .5) * W / n, H - 8 - (H - 16) * (v - lo) / (hi - lo)) for i, v in enumerate(values) if v is not None]
+    pts = " ".join("%.1f,%.1f" % p for p in xy)
+    lines = "".join('<line x1="0" x2="%d" y1="%d" y2="%d" stroke="%s" stroke-opacity=".12"/>' % (W, y, y, CY) for y in (20, 45, 70))
+    gl = ""
+    if goal is not None:
+        gy = H - 8 - (H - 16) * (goal - lo) / (hi - lo)
+        gl = '<line x1="0" x2="%d" y1="%.1f" y2="%.1f" stroke="%s" stroke-opacity=".7" stroke-dasharray="4 4"/>' % (W, gy, gy, GR)
+    area = ""
+    if len(xy) > 1:
+        area = ('<polygon points="%s %.1f,%d %.1f,%d" fill="url(#%s)"/>' % (pts, xy[-1][0], H, xy[0][0], H, uid))
+    line = ('<polyline points="%s" fill="none" stroke="%s" stroke-opacity=".3" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>'
+            '<polyline points="%s" fill="none" stroke="%s" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>') % (pts, CY, pts, CY) if len(xy) > 1 else ""
+    dots = "".join('<circle cx="%.1f" cy="%.1f" r="2.6" fill="#02060f" stroke="%s" stroke-width="1.6"/>' % (x, y, CY) for x, y in xy[:-1])
+    lx, ly = xy[-1]
+    last = ('<circle cx="%.1f" cy="%.1f" r="9" fill="%s" fill-opacity=".25"/><circle cx="%.1f" cy="%.1f" r="4" fill="#fff"/>') % (lx, ly, CY, lx, ly)
+    svg = ('<svg viewBox="0 0 300 90"><defs><linearGradient id="%s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s" stop-opacity=".35"/>'
+           '<stop offset="1" stop-color="%s" stop-opacity="0"/></linearGradient></defs>%s%s%s%s%s%s</svg>') % (uid, CY, CY, lines, gl, area, line, dots, last)
+    cw = "width:%.3f%%" % (100.0 / n)
+    labs = "".join('<span style="%s">%s</span>' % (cw, E(l)) for l in labels)
+    return '<div class="cbox"><div class="csq"></div>%s</div><div class="labs">%s</div>' % (svg, labs)
 
 def head(v, nav):
     n = v["now"]; w = v.get("weather")
@@ -105,8 +195,9 @@ def head(v, nav):
         meteo = '<div class="meteo"><b>%s %s</b><br>%s</div>' % (E(w["icon"]), E(t), E(w["label"]))
     else:
         meteo = '<div class="meteo"><span class="sub">Météo : aucune entité HA</span></div>'
-    return ('<div class="head"><div class="clock">%02d:%02d</div><div class="date">%s %d %s</div>%s%s</div>'
-            % (n.hour, n.minute, JOURS[n.weekday()].capitalize(), n.day, MOIS[n.month - 1], nav, meteo))
+    return ('<div class="head"><div class="orb"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>'
+            '<div class="clock">%02d:%02d</div><div class="date">%s %d %s<small>Life Dashboard · en ligne</small></div>%s%s</div>'
+            % (n.hour, n.minute, JOURS[n.weekday()], n.day, MOIS[n.month - 1], nav, meteo))
 
 def page(title, body, refresh=30):
     return ('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">'
@@ -121,31 +212,41 @@ def demo_banner(v):
             '<button type="submit">Quitter la démo</button></form></div>')
 
 def dashboard(v, msg=""):
-    c = []
     s, w, ca = v["sleep"], v["weight"], v["calories"]
-    c.append(card("Sommeil", '<div class="big">%s</div><div class="sub">%s</div>%s' % (
-        hm(s["last"]), ("couché %s · levé %s · objectif %s" % (E(s["bed"]), E(s["wake"]), hm(s["goal"]))) if s["bed"]
-        else "objectif %s" % hm(s["goal"]), spark(s["series"], s["labels"], s["goal"]))))
+    # --- bandeau de jauges : note du jour, calories, objectifs ---
+    g = []
+    sc = v["score"]
+    if sc:
+        win = sc["window"]; k = min(sc["streak"] or 0, win)
+        g.append(gauge(sc["value"] * 10, num(sc["value"]), "/ 10", "Ma journée", CY, True))
+        sc_sub = "jour %d sur %d" % (k, win)
+    else:
+        g.append(gauge(0, "–", "", "Ma journée", CY, True)); sc_sub = ""
+    pc = 100.0 * ca["value"] / ca["goal"] if ca["goal"] else 0
+    g.append(gauge(pc, num(ca["value"], 0), "kcal", "Calories · obj. %s" % num(ca["goal"], 0), GR if pc <= 100 else AM))
+    gp = [min(100, x["progress"]["pct"]) for x in v["goals"]]
+    avg = sum(gp) / float(len(gp)) if gp else 0
+    g.append(gauge(avg, "%d" % round(avg), "%", "Objectifs", CY))
+    hero = '<div class="card hero">%s<div class="clr"></div></div>' % "".join(g)
+    c = []
     d = w["delta7"]
     trend = "" if d is None else "%s%s kg sur 7 jours" % ("+" if d > 0 else "−", num(abs(d)))
+    c.append(card("Sommeil", '<div class="big">%s</div><div class="sub">%s</div>%s' % (
+        hm(s["last"]), ("couché %s · levé %s · objectif %s" % (E(s["bed"]), E(s["wake"]), hm(s["goal"]))) if s["bed"]
+        else "objectif %s" % hm(s["goal"]), curve(s["series"], s["labels"], s["goal"], "gs"))))
     c.append(card("Poids", '<div class="big">%s <small>kg</small></div><div class="sub">%s</div>%s' % (
-        num(w["last"]), trend, spark(w["series"], w["labels"]))))
-    pc = 100.0 * ca["value"] / ca["goal"] if ca["goal"] else 0
-    c.append(card("Calories", '<div class="big">%s <small>/ %s</small></div>%s' % (
-        num(ca["value"], 0), num(ca["goal"], 0), pbar(pc, "ok" if pc <= 100 else ""))))
-    if v["score"]:
-        sc = v["score"]; win = sc["window"]; k = min(sc["streak"] or 0, win)
+        num(w["last"]), trend or "&nbsp;", curve(w["series"], w["labels"], None, "gw"))))
+    if sc:
         dots = "".join('<span%s>●</span>' % ("" if i < k else ' class="off"') for i in range(win))
-        c.append(card("Ma journée", '<div class="big">%s <small>/ 10</small></div><div class="sub">Jour %d sur %d · <a href="reglages">comment ?</a></div><div class="dots">%s</div>' % (
-            num(sc["value"]), k, win, dots)))
+        c.append(card("Série", '<div class="sub">%s · <a href="reglages">comment ?</a></div><div class="dots">%s</div>' % (sc_sub, dots)))
     if v["goals"]:
-        c.append(card("Objectifs", "".join('<div class="row"><span class="l">%s</span><span class="r">%s / %s</span></div>%s' % (
-            E(g["name"]), num(g["progress"]["value"] or 0, 0), num(g["target"], 0),
-            pbar(g["progress"]["pct"], "ok" if g["progress"]["pct"] >= 100 else "")) for g in v["goals"])))
+        c.append(card("Objectifs", "".join(
+            mini(min(100, x["progress"]["pct"]), "%d%%" % round(x["progress"]["pct"]), x["name"],
+                 GR if x["progress"]["pct"] >= 100 else CY) for x in v["goals"]) + '<div class="clr"></div>'))
     t = v["tasks"]
     tb = "".join('<form method="post" action="do/task/%d/done"><button class="task" type="submit"><i>○</i>%s</button></form>' % (
         x["id"], E(x["title"])) for x in t) or '<div class="sub">Rien à faire pour le moment</div>'
-    c.append(card("Tâches du jour · %d faite%s" % (v["done_today"], "s" if v["done_today"] > 1 else ""), tb))
+    c.append(card("Tâches · %d faite%s" % (v["done_today"], "s" if v["done_today"] > 1 else ""), tb))
     if v["overdue"]:
         c.append(card("À refaire", "".join('<div class="row"><span class="l late">%s</span><span class="r">%s</span></div>' % (
             E(o["name"]), jours(o["days_since"])) for o in v["overdue"])))
@@ -163,7 +264,7 @@ def dashboard(v, msg=""):
     foot = ('<div class="foot">Mis à jour à %02d:%02d:%02d%s</div>' % (
         v["now"].hour, v["now"].minute, v["now"].second,
         ' · <a href="reglages">Réglages</a>' + ("" if v["demo"] else ' · <form method="post" action="do/demo"><input type="hidden" name="state" value="on"><button type="submit">Mode démo</button></form>')))
-    return page("Life Dashboard", demo_banner(v) + '<div class="wrap">' + head(v, nav) + flash + '<div class="cols">' + "".join(c) + "</div>" + foot + "</div>")
+    return page("Life Dashboard", demo_banner(v) + '<div class="wrap">' + head(v, nav) + flash + hero + '<div class="cols">' + "".join(c) + "</div>" + foot + "</div>")
 
 def saisie(v, actions, last_weight, msg=""):
     f = lambda inner, act: '<form method="post" action="%s">%s</form>' % (act, inner)
@@ -194,8 +295,11 @@ def reglages(v, sc, cfg, msg=""):
             '<div class="sub">Objectif sommeil (heures)</div><input class="in" type="number" step="0.5" name="sleep_goal_h" value="%s">'
             '<div class="sub">Objectif calories par jour</div><input class="in" type="number" name="calories_goal" value="%s">'
             '<div class="sub">Note minimale pour compter un jour dans la série</div><input class="in" type="number" step="0.5" name="streak_min_score" value="%s">'
+            '<div class="sub">Suggestions IA automatiques (2 appels par jour au plus)</div>'
+            '<select class="in" name="ai_auto"><option value="0"%s>Désactivées</option><option value="1"%s>Activées</option></select>'
             '<button class="go" type="submit">Enregistrer</button></form>') % (
-        rows, E(cfg.get("sleep_goal_h", "8")), E(cfg.get("calories_goal", "2000")), E(cfg.get("streak_min_score", "6")))
+        rows, E(cfg.get("sleep_goal_h", "8")), E(cfg.get("calories_goal", "2000")), E(cfg.get("streak_min_score", "6")),
+        "" if cfg.get("ai_auto") == "1" else " selected", " selected" if cfg.get("ai_auto") == "1" else "")
     nav = '<div class="nav"><a href="./">Tableau de bord</a></div>'
     flash = '<div class="msg">%s</div>' % E(msg) if msg else ""
     body = '<div class="cols">%s%s</div>' % (card("Note du jour", f1), card("Réglages", form))

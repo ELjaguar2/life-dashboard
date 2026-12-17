@@ -107,6 +107,8 @@ def maybe_generate():
     """Déclenché à l'affichage du dashboard : un fil d'arrière-plan, jamais bloquant."""
     c = db.connect()
     try:
+        if _cfg(c, "ai_auto", "0") != "1":      # désactivé par défaut : aucun appel sans accord (réglages)
+            return
         slot = slot_due(c)
         if not slot or calls_today(c) >= MAX_PER_DAY or not has_data(c):
             return

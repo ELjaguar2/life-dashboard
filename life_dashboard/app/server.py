@@ -129,12 +129,13 @@ class H(BaseHTTPRequestHandler):
         c = db.connect()
         try:
             if what == "config":
-                ok = {"w_sleep", "w_goals", "w_tasks", "w_regularity", "sleep_goal_h", "calories_goal", "streak_min_score"}
+                ok = {"w_sleep", "w_goals", "w_tasks", "w_regularity", "sleep_goal_h", "calories_goal", "streak_min_score", "ai_auto"}
                 try:
                     for k, val in form.items():
                         if k in ok:
                             x = float(val.replace(",", "."))
                             if x < 0 or x > (100 if k.startswith("w_") else 100000): raise ValueError
+                            if k == "ai_auto": x = 1 if x else 0
                             c.execute("INSERT OR REPLACE INTO config(key,value) VALUES(?,?)", (k, ("%g" % x)))
                     c.commit()
                 except ValueError:

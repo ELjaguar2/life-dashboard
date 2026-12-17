@@ -21,10 +21,12 @@ branché à Jarvis (agent Claude du pipeline Assist de HA).
 6. **Pas d'appel Groq sans accord** de l'utilisateur.
 7. **IA : 2 appels par jour maximum** (plafond dans `ai.py`). Ne pas les gaspiller en tests.
 8. **RAM du PC très juste** : pas de commandes longues en parallèle, une à la fois, pas de tâche de fond. Chrome headless ponctuel seulement (`C:\Program Files\Google\Chrome\Application\chrome.exe`), jamais fermer le Chrome de l'utilisateur.
-9. Aucun secret dans le dépôt ni dans les réponses. Dashboard : ES5/HTML/CSS seulement (pas de grid, flex, gap, var(), JS) ; lint dans l'historique (grep).
+9. Aucun secret dans le dépôt ni dans les réponses. Dashboard : ES5/HTML/CSS seulement (pas de grid, flex, gap, var(), JS) ; lint : `grep -E "flex|grid|var\(|[^-]gap|<script" life_dashboard/app/render.py` doit ne rien trouver (hors docstring).
 
 ## Captures
-Les mettre dans `G:\Mon Drive\Jarvis captures`. **Ce lecteur n'existe pas toujours sur le PC** (absent le 2026-12-17) : dans ce cas, ne rien créer et envoyer les images avec SendUserFile.
+Dossier : `S:\Jarvis captures` (le Google Drive du PC est le lecteur **S:**, sans dossier « Mon Drive » ; en Git Bash : `/s/Jarvis captures`). Le créer s'il manque ; si S: est absent, ne rien créer et envoyer les images avec SendUserFile.
+Après chaque étape visuelle : une capture à **1920 px** et une à **1250 px** (largeur du panneau TV), nommées `<étape>-1920.png` / `<étape>-1250.png`.
+Chrome headless : `--headless=new --user-data-dir=<dossier temporaire> --hide-scrollbars --virtual-time-budget=3000 --window-size=L,H --screenshot=…`, une capture à la fois (il se ferme seul). Arrêter après usage le serveur local lancé pour tester (par son PID).
 
 ## Déploiement (procédure éprouvée)
 1. Modifier `life_dashboard/` (incrémenter `version` dans `config.yaml`), tester en local (serveur sur `LD_PORT`, `LD_DB` temporaire avec chemin `C:/…`, pas `/tmp`).
@@ -34,14 +36,18 @@ Les mettre dans `G:\Mon Drive\Jarvis captures`. **Ce lecteur n'existe pas toujou
 - Sauvegardes existantes : `f52643bc` (avant projet), `29c25d2a` (avant Phase 2). Copie locale de la première dans `backups/` (ignoré par git). Fichiers `*.bak-phase2` dans `/homeassistant`.
 
 ## État (2026-12-17)
-- **Faites** : Phase 0 (accès, état des lieux, sauvegarde), 1 (add-on + SQLite), 2 (API REST, jeton, scripts `ld_noter_evenement` / `ld_derniere_fois` / `ld_resume_journee` exposés à Assist, testés en texte sur Jarvis), 3 (dashboard iOS9, saisie rapide, mode démo), 4 (note du jour réglable, série, suggestions IA). Add-on en **0.5.0**, ~31 Mo de RAM.
+- **Faites** : Phases 0 à 5 (accès, add-on + SQLite, API REST + scripts Assist, dashboard iOS9, note du jour réglable + série + suggestions IA, README, `docs/capteurs.md` et `docs/mcp.md` en pistes seulement).
+- **Phase 5 / capteurs** : décision de l'utilisateur : **aucun capteur, saisie manuelle** (voix + `/saisie`). `docs/capteurs.md` reste une piste, **ne pas l'implémenter**.
+- **Refonte visuelle HUD « Jarvis » (v0.6.0, dans `render.py`, committée, PAS déployée sur le Pi)** : fond nuit, cyan lumineux, cartes à repères d'angle, jauges circulaires SVG (note du jour, calories, objectifs), courbes SVG (sommeil, poids), anneaux qui tournent (`-webkit-animation`). Captures dans `S:\Jarvis captures` (`refonte-hud-1920.png`, `refonte-hud-1250.png`). Add-on en production : 0.5.0.
+- **Suggestions IA** : désormais **désactivées par défaut** (`ai_auto=0`, réglable dans `/reglages`) : aucun appel automatique à l'affichage tant que l'utilisateur n'a pas dit oui (l'agent TV modifie les instructions de l'agent Claude). Le bouton manuel `POST /api/suggestions/refresh` reste soumis au plafond de 2 appels/jour. Testé avec une réponse simulée (`generate`, `_parse`, plafond, rendu hors démo), sans appel à HA. L'entité AI Task est celle de `ai_task_entity` (vide = 1re entité `ai_task.*` trouvée ; Jarvis : `ai_task.salon_jarvis`).
 - Config HA ajoutée par nous : `rest_commands.yaml`, 3 scripts `ld_*` dans `scripts.yaml`, ligne `rest_command:`. Le bloc de prompt `docs/prompt_memoire_de_vie.md` est géré par l'agent TV.
 - **Mode démo activé par défaut** : l'utilisateur le coupe d'un clic (bandeau orange). Base réelle vide.
-- **Reste à tester (par l'utilisateur)** : rendu sur le vrai iPad (ce soir), dashboard dans le panneau de l'appli Jarvis sur la TV (ingress), scripts `ld_*` à la **voix**, génération IA du soir (≥17 h, 1 appel restant le 2026-12-17), météo (l'utilisateur ajoute l'intégration ; l'add-on la détecte seul, ou `weather_entity` dans `/api/config`).
+- **RAM** (mesure du 2026-12-17 matin, uptime de l'add-on non vérifié) : add-on ≈ **17 Mo** ; Pi : 288 Mo disponibles sur 902.
+- **À surveiller : swap du Pi à 511 Mo sur 1024** (2026-12-17). Pas dû à l'add-on (17 Mo) ; revérifier (`free -m`) avant chaque déploiement, et si ça monte, le signaler avant d'écrire quoi que ce soit.
+- **Reste à tester (par l'utilisateur)** : rendu sur le vrai iPad, dashboard dans le panneau de la TV (ingress), scripts `ld_*` à la voix, météo (l'add-on détecte l'entité seul, ou `weather_entity` dans `/api/config`).
 
-## Prochaine étape : Phase 5
-1. Import quotidien des capteurs HA (sommeil, poids, pas) s'ils existent ; aucun aujourd'hui, saisie manuelle. Proposer avant d'activer.
-2. `docs/` : piste d'un serveur MCP (à documenter seulement, ne pas implémenter) : lecture/écriture de la base par Claude, aide mails, relances de projets.
-3. `README.md` en français : installation, schéma, API, sauvegarde/restauration.
-4. **Mesurer la RAM réelle de l'add-on après 24 h** (`ha addons stats local_life_dashboard`) et la rapporter.
-Attendre d'abord les retours de l'utilisateur sur l'iPad/TV avant de corriger le rendu.
+## Prochaine étape
+1. **Déploiement de la v0.6.0** (refonte HUD + `ai_auto`) : seulement après accord de l'utilisateur (procédure ci-dessus : RAM/swap, `git push`, build Actions, tar + `ha store reload` + `ha addons update`).
+2. Retours de l'utilisateur sur le rendu iPad/TV, puis ajustements visuels (une capture 1920 + 1250 à chaque étape).
+3. Quand l'utilisateur le décide : activer `ai_auto` et vérifier une génération réelle (1 appel).
+4. Re-mesurer la RAM de l'add-on après 24 h (`ha addons stats local_life_dashboard`).
