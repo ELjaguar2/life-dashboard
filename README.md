@@ -85,6 +85,9 @@ En-tête `Authorization: Bearer <jeton>` (ou le jeton nu). Réponses en JSON ; e
 | `GET /api/metrics?days=&kind=` · `POST /api/metrics` · `DELETE /api/metrics/<jour>/<type>` | métriques |
 | `GET /api/program` · `POST /api/program` · `PATCH/DELETE /api/program/<id>` | programme sportif (modifiable) |
 | `GET /api/sport` · `GET/DELETE /api/sport/state` | séance du jour, objectifs sportifs, état du mode sport |
+| `POST /api/voice/task` `{title, due?, project?}` · `mission` `{name, steps?[]}` · `goal` `{name, target, period, action}` · `recurring` `{action, every_days, name?}` · `project` `{name, url?}` | créations pour la voix : réponse `{ok, message, id…}` (`message` lisible tel quel) |
+| `POST /api/voice/task-done` `{q}` · `step-done` `{q, mission?}` | cochage par texte (tolérant) ; ambiguïté : `ok=false` + `candidates` |
+| `POST /api/voice/sleep` `{bed, wake, date?}` · `weight` `{kg, date?}` · `calories` `{kcal, date?}` | mesures (sommeil calculé, nuit à cheval sur minuit ; calories **cumulées** sur le jour) |
 | `GET/PATCH /api/config` | réglages |
 | `GET /health` | sans jeton |
 

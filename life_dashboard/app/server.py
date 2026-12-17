@@ -1,7 +1,7 @@
 import os, json, secrets, datetime, hmac, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
-import db, api, crud, views, render, score, ai, sport, sportpage
+import db, api, crud, views, render, score, ai, sport, sportpage, voice
 
 PORT = int(os.environ.get("LD_PORT", "8099"))
 OPTIONS = "/data/options.json"
@@ -206,6 +206,8 @@ class H(BaseHTTPRequestHandler):
             res, err = ai.generate(slot)
             if err: raise api.ApiError(502, err)
             return {"ok": True, "slot": slot, "suggestions": res, "calls_today": ai.calls_today(c)}
+        r = voice.handle(c, method, p.split("/"), q, self._body)
+        if r is not None: return r
         r = sport.handle(c, method, p.split("/"), q, self._body)
         if r is not None: return r
         r = crud.handle(c, method, p.split("/"), q, self._body)

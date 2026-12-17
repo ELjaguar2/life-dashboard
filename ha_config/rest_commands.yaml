@@ -23,3 +23,115 @@ ld_summary:
   headers:
     authorization: !secret ld_auth
   timeout: 10
+
+# ---- Commandes vocales (add-on >= 0.7.3) : chemins fixes, créations / cochage / mesures seulement, aucune suppression ----
+
+# Ajouter une tâche (échéance AAAA-MM-JJ et projet facultatifs)
+ld_voice_task:
+  url: "http://local-life-dashboard:8099/api/voice/task"
+  method: post
+  headers:
+    authorization: !secret ld_auth
+  content_type: "application/json"
+  payload: >-
+    {{ dict(title=title, due=due|default(none), project=project|default(none)) | tojson }}
+  timeout: 10
+
+# Créer une mission avec une liste d'étapes
+ld_voice_mission:
+  url: "http://local-life-dashboard:8099/api/voice/mission"
+  method: post
+  headers:
+    authorization: !secret ld_auth
+  content_type: "application/json"
+  payload: >-
+    {{ dict(name=name, steps=steps|default(none)) | tojson }}
+  timeout: 10
+
+# Créer un objectif (period : jour, semaine ou mois ; action : ce qu'on compte)
+ld_voice_goal:
+  url: "http://local-life-dashboard:8099/api/voice/goal"
+  method: post
+  headers:
+    authorization: !secret ld_auth
+  content_type: "application/json"
+  payload: >-
+    {{ dict(name=name, target=target, period=period|default(none), action=action) | tojson }}
+  timeout: 10
+
+# Créer une tâche récurrente (tous les N jours)
+ld_voice_recurring:
+  url: "http://local-life-dashboard:8099/api/voice/recurring"
+  method: post
+  headers:
+    authorization: !secret ld_auth
+  content_type: "application/json"
+  payload: >-
+    {{ dict(action=action, every_days=every_days, name=name|default(none)) | tojson }}
+  timeout: 10
+
+# Créer un projet (url facultative)
+ld_voice_project:
+  url: "http://local-life-dashboard:8099/api/voice/project"
+  method: post
+  headers:
+    authorization: !secret ld_auth
+  content_type: "application/json"
+  payload: >-
+    {{ dict(name=name, url=url|default(none)) | tojson }}
+  timeout: 10
+
+# Cocher une tâche ouverte par son texte
+ld_voice_task_done:
+  url: "http://local-life-dashboard:8099/api/voice/task-done"
+  method: post
+  headers:
+    authorization: !secret ld_auth
+  content_type: "application/json"
+  payload: >-
+    {{ dict(q=q) | tojson }}
+  timeout: 10
+
+# Cocher une étape ouverte (mission facultative) par son texte
+ld_voice_step_done:
+  url: "http://local-life-dashboard:8099/api/voice/step-done"
+  method: post
+  headers:
+    authorization: !secret ld_auth
+  content_type: "application/json"
+  payload: >-
+    {{ dict(q=q, mission=mission|default(none)) | tojson }}
+  timeout: 10
+
+# Noter la nuit depuis l'heure de coucher et de lever
+ld_voice_sleep:
+  url: "http://local-life-dashboard:8099/api/voice/sleep"
+  method: post
+  headers:
+    authorization: !secret ld_auth
+  content_type: "application/json"
+  payload: >-
+    {{ dict(bed=bed, wake=wake, date=date|default(none)) | tojson }}
+  timeout: 10
+
+# Noter le poids en kg
+ld_voice_weight:
+  url: "http://local-life-dashboard:8099/api/voice/weight"
+  method: post
+  headers:
+    authorization: !secret ld_auth
+  content_type: "application/json"
+  payload: >-
+    {{ dict(kg=kg, date=date|default(none)) | tojson }}
+  timeout: 10
+
+# Ajouter des calories à la valeur du jour (cumul)
+ld_voice_calories:
+  url: "http://local-life-dashboard:8099/api/voice/calories"
+  method: post
+  headers:
+    authorization: !secret ld_auth
+  content_type: "application/json"
+  payload: >-
+    {{ dict(kcal=kcal, date=date|default(none)) | tojson }}
+  timeout: 10
