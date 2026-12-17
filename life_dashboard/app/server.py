@@ -107,7 +107,9 @@ class H(BaseHTTPRequestHandler):
     def _page(self, path, q):
         c = db.connect()
         try:
-            v = views.get(c); msg = self.MSG.get(q.get("m", ""), "")
+            v = views.get(c, det=(path == "/")); msg = self.MSG.get(q.get("m", ""), "")
+            if path == "/" and q.get("frag"):
+                return self._send(200, render.fragment(v), "text/html")
             if path == "/":
                 if not v["demo"]: ai.maybe_generate()
                 return self._send(200, render.dashboard(v, msg), "text/html")

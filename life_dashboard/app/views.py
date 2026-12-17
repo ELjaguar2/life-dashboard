@@ -1,6 +1,6 @@
 """Construit le modèle de données de la page (réel ou démo)."""
 import json, datetime
-import db, api, crud, ha, score, ai, sport
+import db, api, crud, ha, score, ai, sport, details
 
 def _cfg(c, k, d=None):
     r = c.execute("SELECT value FROM config WHERE key=?", (k,)).fetchone()
@@ -79,5 +79,7 @@ def demo(c):
                             "Le projet « Site web » dort depuis 12 jours : dix minutes suffiraient pour le relancer."],
             "score": {"value": 7.5, "streak": 6, "window": 7}}
 
-def get(c):
-    return demo(c) if is_demo(c) else build(c)
+def get(c, det=False):
+    v = demo(c) if is_demo(c) else build(c)
+    if det: v["det"] = details.build(c, v)
+    return v

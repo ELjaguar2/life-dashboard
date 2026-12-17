@@ -96,6 +96,12 @@ En-tête `Authorization: Bearer <jeton>` (ou le jeton nu). Réponses en JSON ; e
 - **Mode sport** : page `/sport` (tablette posée, très gros textes, JavaScript ES5). Chrono global, un exercice à la fois, « Série faite » lance le repos prévu (bip ou flash à la fin, +15 s, passer), minuteurs d'intervalles pour la VMA, chrono simple pour le footing et la sortie longue, charge en kg par exercice. L'état est enregistré côté serveur à chaque action : un rechargement ou une veille ne perd rien. À la fin, un événement `course` et/ou `musculation` est enregistré (un par type d'effort réellement fait : le vendredi peut compter pour les deux).
 - Mode démo : la page fonctionne mais « Enregistrer » n'écrit rien.
 
+## Dashboard : sections et rafraîchissement
+
+- Chaque carte s'ouvre en vue détaillée (OK/Entrée au D-pad, toucher, `/#sport`, `openSection('sport')` dans la WebView ; Retour, toucher dehors ou `closeSection()` pour fermer). Ids : `resume`, `sport`, `nutrition`, `sommeil`, `poids`, `serie`, `objectifs`, `taches`, `recurrences`, `missions`, `projets`, `suggestions`.
+- Le contenu se rafraîchit toutes les 30 s par XHR (`/?frag=1`), sans recharger la page, sauf dans les 10 s qui suivent une touche ou un toucher et tant qu'une section est ouverte. Sans JavaScript, la page reste lisible (meta refresh de secours).
+- Tests : `tools/` (jsdom pour le DOM, Node pour le mode sport).
+
 ## Sauvegarde et restauration
 
 Tout l'état est dans `/data/life.db` (+ `-wal`, `-shm`), inclus dans les sauvegardes HA de l'add-on.

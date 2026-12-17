@@ -101,6 +101,36 @@ a{color:#35e0ff;text-decoration:none}
 .in{background:rgba(255,255,255,.05);text-align:center;margin:6px 0}
 .go{width:100%;font-size:22px;letter-spacing:3px;text-transform:uppercase;padding:18px;border-radius:2px;border:1px solid #35e0ff;background:rgba(53,224,255,.22);color:#fff;font-family:inherit;margin-top:6px;
  -webkit-appearance:none;-webkit-box-shadow:0 0 14px rgba(53,224,255,.4);box-shadow:0 0 14px rgba(53,224,255,.4)}
+.card{-webkit-transition:opacity .4s;transition:opacity .4s;cursor:pointer}
+.card:focus,.task:focus,.btn:focus,.nav a:focus,a:focus,button:focus,.go:focus,.in:focus{outline:none;border-color:#fff;
+ -webkit-box-shadow:0 0 0 2px #35e0ff,0 0 26px rgba(53,224,255,.9);box-shadow:0 0 0 2px #35e0ff,0 0 26px rgba(53,224,255,.9)}
+.card:focus{background:rgba(10,36,78,.9)}
+.head,.foot,.msg{-webkit-transition:opacity .4s;transition:opacity .4s}
+.dim .card,.dim .head,.dim .foot,.dim .msg{opacity:.12}
+#bd{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:40;background:rgba(2,6,15,0);-webkit-transition:background .4s;transition:background .4s}
+#bd.on{background:rgba(2,6,15,.55)}
+#ov{display:none;position:fixed;left:3%;top:3%;width:94%;height:94%;z-index:50;background:#06142e;border:1px solid #35e0ff;-webkit-transform-origin:0 0;transform-origin:0 0;
+ -webkit-box-shadow:0 0 30px rgba(53,224,255,.55),0 0 70px rgba(53,224,255,.25),0 0 40px rgba(53,224,255,.08) inset;box-shadow:0 0 30px rgba(53,224,255,.55),0 0 70px rgba(53,224,255,.25),0 0 40px rgba(53,224,255,.08) inset}
+#ov.mv{-webkit-transition:-webkit-transform .4s cubic-bezier(.22,.8,.24,1);transition:transform .4s cubic-bezier(.22,.8,.24,1)}
+#ov:before,#ov:after{content:"";position:absolute;width:30px;height:30px;border:3px solid #7ff0ff}
+#ov:before{top:-3px;left:-3px;border-right:0;border-bottom:0}
+#ov:after{bottom:-3px;right:-3px;border-left:0;border-top:0}
+#ob{position:absolute;left:0;top:0;right:0;bottom:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:26px 36px 36px 36px;opacity:0;-webkit-transition:opacity .25s;transition:opacity .25s;outline:none}
+#ov.sh #ob{opacity:1}
+.oh{overflow:hidden;margin-bottom:12px}
+.oh h2{float:left;margin:8px 0 0 0;font-size:22px;font-weight:400;letter-spacing:6px;text-transform:uppercase;color:#35e0ff;text-shadow:0 0 10px rgba(53,224,255,.8)}
+.oh .btn{float:right;font-size:18px}
+#ob h3{margin:22px 0 6px 0;font-size:15px;font-weight:400;letter-spacing:4px;text-transform:uppercase;color:#35e0ff;border-bottom:1px solid rgba(53,224,255,.25);padding-bottom:4px}
+.stat{display:inline-block;width:24%;vertical-align:top;margin:0 0 14px 0}
+.sv{font-size:44px;font-weight:100;color:#fff;line-height:1.1;text-shadow:0 0 12px rgba(53,224,255,.7)}
+.sv.am{color:#ffbe5c}.sv.gr{color:#4be0a0}
+.sl{font-size:13px;letter-spacing:3px;text-transform:uppercase;color:#8fc6e0}
+.am{color:#ffbe5c}.gr{color:#4be0a0}.cy{color:#35e0ff}
+.cbox.wide .csq{padding-bottom:15%}
+.big2{margin:14px 0;font-size:1.1em}
+#ob .row{font-size:1.02em;margin:10px 0}
+#ob .row .l{max-width:62%}
+@media (prefers-reduced-motion:reduce){#ov.mv,#ob,#bd,.card,.head,.foot{-webkit-transition:none;transition:none}.spin1,.spin2,.orb i{-webkit-animation:none;animation:none}}
 @-webkit-keyframes spin{from{-webkit-transform:rotate(0deg)}to{-webkit-transform:rotate(360deg)}}
 @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 @-webkit-keyframes spinr{from{-webkit-transform:rotate(360deg)}to{-webkit-transform:rotate(0deg)}}
@@ -110,7 +140,7 @@ a{color:#35e0ff;text-decoration:none}
 @media (max-width:1100px){.cols{-webkit-column-count:2;column-count:2}.clock{font-size:60px}.gnum{font-size:54px}}
 @media (max-width:640px){.cols{-webkit-column-count:1;column-count:1}.meteo,.nav{float:none;text-align:left;clear:both;margin:8px 0 0 0}.date{margin-top:8px}
  .g3{float:none;width:100%;padding:8px 0}}
-@media (min-width:1500px){body{font-size:24px}.big{font-size:72px}.clock{font-size:96px}.gnum{font-size:84px}.gbox{max-width:340px}
+@media (min-width:1500px){#ob{padding:34px 48px 40px 48px}.sv{font-size:60px}.sl{font-size:16px}#ob h3{font-size:18px}.oh h2{font-size:30px}.oh .btn{font-size:22px}body{font-size:24px}.big{font-size:72px}.clock{font-size:96px}.gnum{font-size:84px}.gbox{max-width:340px}
  .orb{width:96px;height:96px}.orb .o1{width:96px;height:96px}.orb .o2{top:14px;left:14px;width:68px;height:68px}.orb .o3{top:31px;left:31px;width:34px;height:34px}
  .sub{font-size:20px}.card h2{font-size:16px}.mini .gnum{font-size:30px}.mini .nm{font-size:17px}.task{font-size:23px}}
 """
@@ -131,8 +161,12 @@ def jours(n):
     if n is None: return "jamais fait"
     return "aujourd'hui" if n <= 0 else ("hier" if n == 1 else "il y a %d jours" % n)
 
-def card(title, body, cls=""):
-    return '<div class="card %s"><h2>%s</h2>%s</div>' % (cls, E(title), body)
+def card(title, body, cls="", cid=None, det=None):
+    """Carte HUD. Avec cid : focalisable (D-pad) et ouvrable en vue détaillée (.det, masquée par défaut)."""
+    if not cid:
+        return '<div class="card %s"><h2>%s</h2>%s</div>' % (cls, E(title), body)
+    return ('<div class="card %s" id="c-%s" data-k="%s" data-t="%s" tabindex="0" role="button"><h2>%s</h2><div class="sum">%s</div>'
+            '<div class="det" style="display:none">%s</div></div>') % (cls, cid, cid, E(title, True), E(title), body, det or "")
 
 def pbar(pct, cls=""):
     return '<div class="pbar"><div class="pfill %s" style="width:%d%%"></div></div>' % (cls, max(0, min(100, int(pct))))
@@ -160,14 +194,14 @@ def mini(pct, big, name, color=CY):
     return ('<div class="mini"><div class="gbox" style="max-width:112px"><div class="gsq"></div>%s<div class="gtxt"><div class="gnum">%s</div></div></div>'
             '<div class="nm">%s</div></div>') % (ring(pct, color), big, E(name))
 
-def curve(values, labels, goal=None, uid="c"):
+def curve(values, labels, goal=None, uid="c", wide=False):
     """Courbe SVG (zone + trait + dernier point) ; une cellule de largeur égale par jour."""
     vs = [v for v in values if v is not None]
     if not vs: return '<div class="sub">Pas encore de mesures</div>'
     hi = max(vs + ([goal] if goal else [])); lo = min(vs + ([goal] if goal else []))
     if hi - lo < 1e-6: hi, lo = hi + 1, lo - 1
     pad = (hi - lo) * 0.15; hi += pad; lo -= pad
-    W, H, n = 300.0, 90.0, len(values)
+    W, H, n = (600.0 if wide else 300.0), 90.0, len(values)
     xy = [((i + .5) * W / n, H - 8 - (H - 16) * (v - lo) / (hi - lo)) for i, v in enumerate(values) if v is not None]
     pts = " ".join("%.1f,%.1f" % p for p in xy)
     lines = "".join('<line x1="0" x2="%d" y1="%d" y2="%d" stroke="%s" stroke-opacity=".12"/>' % (W, y, y, CY) for y in (20, 45, 70))
@@ -183,28 +217,37 @@ def curve(values, labels, goal=None, uid="c"):
     dots = "".join('<circle cx="%.1f" cy="%.1f" r="2.6" fill="#02060f" stroke="%s" stroke-width="1.6"/>' % (x, y, CY) for x, y in xy[:-1])
     lx, ly = xy[-1]
     last = ('<circle cx="%.1f" cy="%.1f" r="9" fill="%s" fill-opacity=".25"/><circle cx="%.1f" cy="%.1f" r="4" fill="#fff"/>') % (lx, ly, CY, lx, ly)
-    svg = ('<svg viewBox="0 0 300 90"><defs><linearGradient id="%s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s" stop-opacity=".35"/>'
-           '<stop offset="1" stop-color="%s" stop-opacity="0"/></linearGradient></defs>%s%s%s%s%s%s</svg>') % (uid, CY, CY, lines, gl, area, line, dots, last)
+    svg = ('<svg viewBox="0 0 %d 90"><defs><linearGradient id="%s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s" stop-opacity=".35"/>'
+           '<stop offset="1" stop-color="%s" stop-opacity="0"/></linearGradient></defs>%s%s%s%s%s%s</svg>') % (int(W), uid, CY, CY, lines, gl, area, line, dots, last)
     cw = "width:%.3f%%" % (100.0 / n)
     labs = "".join('<span style="%s">%s</span>' % (cw, E(l)) for l in labels)
-    return '<div class="cbox"><div class="csq"></div>%s</div><div class="labs">%s</div>' % (svg, labs)
+    return '<div class="cbox%s"><div class="csq"></div>%s</div><div class="labs">%s</div>' % (" wide" if wide else "", svg, labs)
 
-def head(v, nav):
-    n = v["now"]; w = v.get("weather")
+def _meteo(v):
+    w = v.get("weather")
     if w:
         t = "%s°" % num(w["temp"], 0) if w.get("temp") is not None else ""
         meteo = '<div class="meteo"><b>%s %s</b><br>%s</div>' % (E(w["icon"]), E(t), E(w["label"]))
     else:
         meteo = '<div class="meteo"><span class="sub">Météo : aucune entité HA</span></div>'
-    return ('<div class="head"><div class="orb"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>'
-            '<div class="clock">%02d:%02d</div><div class="date">%s %d %s<small>Life Dashboard · en ligne</small></div>%s%s</div>'
-            % (n.hour, n.minute, JOURS[n.weekday()], n.day, MOIS[n.month - 1], nav, meteo))
+    return meteo
 
-def page(title, body, refresh=30):
-    return ('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">'
-            '<meta http-equiv="refresh" content="%d"><meta name="viewport" content="width=device-width, initial-scale=1">'
+def head(v, nav):
+    return '<div class="head"><div class="orb"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>%s</div>' % head_inner(v, nav)
+
+def head_inner(v, nav):
+    n = v["now"]; meteo = _meteo(v)
+    return ('<div id="hd"><div class="clock">%02d:%02d</div><div class="date">%s %d %s<small>Life Dashboard · en ligne</small></div>%s%s</div>'
+            % (n.hour, n.minute, JOURS[n.weekday()], n.day, MOIS[n.month - 1], nav.replace("<a ", '<a data-k="nav" ', 1), meteo))
+
+def page(title, body, refresh=30, tail="", noscript_refresh=0):
+    """refresh > 0 : meta refresh. noscript_refresh > 0 : meta refresh seulement si JavaScript est désactivé (secours)."""
+    meta = '<meta http-equiv="refresh" content="%d">' % refresh if refresh else ""
+    if noscript_refresh:
+        meta += '<noscript><meta http-equiv="refresh" content="%d"></noscript>' % noscript_refresh
+    return ('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">%s<meta name="viewport" content="width=device-width, initial-scale=1">'
             '<meta name="apple-mobile-web-app-capable" content="yes"><title>%s</title><style>%s</style></head>'
-            '<body>%s</body></html>' % (refresh, E(title), CSS, body))
+            '<body>%s%s</body></html>' % (meta, E(title), CSS, body, tail))
 
 def demo_banner(v):
     if not v["demo"]: return ""
@@ -212,9 +255,10 @@ def demo_banner(v):
             '<form method="post" action="do/demo"><input type="hidden" name="state" value="off">'
             '<button type="submit">Quitter la démo</button></form></div>')
 
-def dashboard(v, msg=""):
+def fragment(v):
+    """Contenu rafraîchi par le script : en-tête (#hd), jauges (#c-resume), cartes (#cols), pied (#ft)."""
+    det = v.get("det", {})
     s, w, ca = v["sleep"], v["weight"], v["calories"]
-    # --- bandeau de jauges : note du jour, calories, objectifs ---
     g = []
     sc = v["score"]
     if sc:
@@ -228,54 +272,67 @@ def dashboard(v, msg=""):
     gp = [min(100, x["progress"]["pct"]) for x in v["goals"]]
     avg = sum(gp) / float(len(gp)) if gp else 0
     g.append(gauge(avg, "%d" % round(avg), "%", "Objectifs", CY))
-    hero = '<div class="card hero">%s<div class="clr"></div></div>' % "".join(g)
+    hero = ('<div class="card hero" id="c-resume" data-k="resume" data-t="Résumé du jour" tabindex="0" role="button"><div class="sum">%s<div class="clr"></div></div>'
+            '<div class="det" style="display:none">%s</div></div>') % ("".join(g), det.get("resume", ""))
     c = []
     sp = v.get("sport")
     if sp:
         title = "Repos" if sp["rest"] else sp["session"]
         rings = "".join(mini(x["pct"], "%d/%d" % (x["value"], x["target"]), x["name"], GR if x["pct"] >= 100 else CY) for x in sp["goals"])
-        btn = "" if sp["rest"] and not sp["running"] else '<div style="margin-top:8px"><a class="btn" href="sport">%s</a></div>' % (
+        btn = "" if sp["rest"] and not sp["running"] else '<div style="margin-top:8px"><a class="btn" data-k="gosport" href="sport">%s</a></div>' % (
             "Reprendre la séance" if sp["running"] else "Lancer le mode sport")
         sub_ = "Jour de récupération : repos complet ou marche" if sp["rest"] else "%d exercice%s au programme" % (sp["n"], "s" if sp["n"] > 1 else "")
         c.append(card("Séance du jour", '<div class="big">%s</div><div class="sub">%s</div><div style="margin-top:8px">%s<div class="clr"></div></div>%s' % (
-            E(title), sub_, rings, btn)))
+            E(title), sub_, rings, btn), cid="sport", det=det.get("sport")))
     d = w["delta7"]
     trend = "" if d is None else "%s%s kg sur 7 jours" % ("+" if d > 0 else "−", num(abs(d)))
     c.append(card("Sommeil", '<div class="big">%s</div><div class="sub">%s</div>%s' % (
         hm(s["last"]), ("couché %s · levé %s · objectif %s" % (E(s["bed"]), E(s["wake"]), hm(s["goal"]))) if s["bed"]
-        else "objectif %s" % hm(s["goal"]), curve(s["series"], s["labels"], s["goal"], "gs"))))
+        else "objectif %s" % hm(s["goal"]), curve(s["series"], s["labels"], s["goal"], "gs")), cid="sommeil", det=det.get("sommeil")))
     c.append(card("Poids", '<div class="big">%s <small>kg</small></div><div class="sub">%s</div>%s' % (
-        num(w["last"]), trend or "&nbsp;", curve(w["series"], w["labels"], None, "gw"))))
+        num(w["last"]), trend or "&nbsp;", curve(w["series"], w["labels"], None, "gw")), cid="poids", det=det.get("poids")))
+    c.append(card("Nutrition", '<div class="big">%s <small>/ %s kcal</small></div>%s' % (
+        num(ca["value"], 0), num(ca["goal"], 0), pbar(pc, "ok" if pc <= 100 else "")), cid="nutrition", det=det.get("nutrition")))
     if sc:
         dots = "".join('<span%s>●</span>' % ("" if i < k else ' class="off"') for i in range(win))
-        c.append(card("Série", '<div class="sub">%s · <a href="reglages">comment ?</a></div><div class="dots">%s</div>' % (sc_sub, dots)))
+        c.append(card("Série", '<div class="sub">%s</div><div class="dots">%s</div>' % (sc_sub, dots), cid="serie", det=det.get("serie")))
     gl = [x for x in v["goals"] if x.get("metric_or_action", x.get("action")) not in sport.CLASSES]
     if gl:
         c.append(card("Objectifs", "".join(
             mini(min(100, x["progress"]["pct"]), "%d%%" % round(x["progress"]["pct"]), x["name"],
-                 GR if x["progress"]["pct"] >= 100 else CY) for x in gl) + '<div class="clr"></div>'))
+                 GR if x["progress"]["pct"] >= 100 else CY) for x in gl) + '<div class="clr"></div>', cid="objectifs", det=det.get("objectifs")))
     t = v["tasks"]
-    tb = "".join('<form method="post" action="do/task/%d/done"><button class="task" type="submit"><i>○</i>%s</button></form>' % (
-        x["id"], E(x["title"])) for x in t) or '<div class="sub">Rien à faire pour le moment</div>'
-    c.append(card("Tâches · %d faite%s" % (v["done_today"], "s" if v["done_today"] > 1 else ""), tb))
+    tb = "".join('<form method="post" action="do/task/%d/done"><button class="task" type="submit" data-k="t%d"><i>○</i>%s</button></form>' % (
+        x["id"], x["id"], E(x["title"])) for x in t) or '<div class="sub">Rien à faire pour le moment</div>'
+    c.append(card("Tâches · %d faite%s" % (v["done_today"], "s" if v["done_today"] > 1 else ""), tb, cid="taches", det=det.get("taches")))
     if v["overdue"]:
         c.append(card("À refaire", "".join('<div class="row"><span class="l late">%s</span><span class="r">%s</span></div>' % (
-            E(o["name"]), jours(o["days_since"])) for o in v["overdue"])))
+            E(o["name"]), jours(o["days_since"])) for o in v["overdue"]), cid="recurrences", det=det.get("recurrences")))
     if v["missions"]:
         c.append(card("Missions maison", "".join('<div class="row"><span class="l">%s</span><span class="r">%d / %d</span></div>%s' % (
-            E(m["name"]), m["progress"]["done"], m["progress"]["total"], pbar(m["progress"]["pct"])) for m in v["missions"])))
+            E(m["name"]), m["progress"]["done"], m["progress"]["total"], pbar(m["progress"]["pct"])) for m in v["missions"]), cid="missions", det=det.get("missions")))
     if v["dormant"]:
         c.append(card("Projets à relancer", "".join('<div class="row"><span class="l">%s</span><span class="r">%s</span></div>' % (
-            ('<a href="%s">%s</a>' % (E(p["url"], True), E(p["name"]))) if p.get("url") else E(p["name"]),
-            "%d j" % p["days_since_progress"]) for p in v["dormant"])))
+            E(p["name"]), "%d j" % p["days_since_progress"]) for p in v["dormant"]), cid="projets", det=det.get("projets")))
     c.append(card("Suggestions", "".join('<div class="sug">%s</div>' % E(x) for x in v["suggestions"])
-                  or '<div class="sub">Les suggestions arrivent une à deux fois par jour.</div>'))
-    nav = '<div class="nav"><a href="saisie">Saisie rapide</a></div>'
-    flash = '<div class="msg">%s</div>' % E(msg) if msg else ""
-    foot = ('<div class="foot">Mis à jour à %02d:%02d:%02d%s</div>' % (
+                  or '<div class="sub">Les suggestions arrivent une à deux fois par jour.</div>', cid="suggestions", det=det.get("suggestions")))
+    foot = ('<div class="foot" id="ft">Mis à jour à %02d:%02d:%02d%s</div>' % (
         v["now"].hour, v["now"].minute, v["now"].second,
         ' · <a href="reglages">Réglages</a>' + ("" if v["demo"] else ' · <form method="post" action="do/demo"><input type="hidden" name="state" value="on"><button type="submit">Mode démo</button></form>')))
-    return page("Life Dashboard", demo_banner(v) + '<div class="wrap">' + head(v, nav) + flash + hero + '<div class="cols">' + "".join(c) + "</div>" + foot + "</div>")
+    nav = '<div class="nav"><a href="saisie">Saisie rapide</a></div>'
+    return head_inner(v, nav) + hero + '<div class="cols" id="cols">' + "".join(c) + "</div>" + foot
+
+def dashboard(v, msg=""):
+    import dashjs
+    nav = '<div class="nav"><a href="saisie">Saisie rapide</a></div>'
+    flash = '<div class="msg">%s</div>' % E(msg) if msg else ""
+    frag = fragment(v)
+    hd_end = frag.index('<div class="card hero"')       # l'en-tête (#hd) est rendu dans .head, le reste dans #live
+    hd, rest = frag[:hd_end], frag[hd_end:]
+    body = (demo_banner(v) + '<div class="wrap" id="wrap"><div class="head"><div class="orb"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>'
+            + hd + '</div>' + flash + '<div id="live">' + rest + '</div></div>'
+            '<div id="bd"></div><div id="ov"><div id="ob" tabindex="0"></div></div>')
+    return page("Life Dashboard", body, refresh=0, tail=dashjs.SCRIPT, noscript_refresh=30)
 
 def saisie(v, actions, last_weight, msg=""):
     f = lambda inner, act: '<form method="post" action="%s">%s</form>' % (act, inner)
