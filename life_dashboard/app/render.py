@@ -149,6 +149,8 @@ a{color:#35e0ff;text-decoration:none}
  .sub{font-size:20px}.card h2{font-size:16px}.mini .gnum{font-size:30px}.mini .nm{font-size:17px}.task{font-size:23px}}
 """
 
+DASH_CSS = open(__import__("os").path.join(__import__("os").path.dirname(__file__), "dash.css"), encoding="utf-8").read()
+
 def num(x, d=1):
     if x is None: return "–"
     s = ("%." + str(d) + "f") % x
@@ -177,12 +179,24 @@ VIDE = {
     "projets": ("Aucun projet à relancer pour l'instant", "Ajoute un projet “refaire le site web”"),
 }
 
+def short(name):
+    """Libellé court pour les cartes du tableau de bord (le nom complet reste dans la section agrandie)."""
+    n = (name or "").strip()
+    return "Muscu" if n.lower().startswith("musculation") else n
+
+def more(n, unit=""):
+    """Ligne « +N » quand une carte du tableau de bord (sans défilement) n'affiche que les premières lignes."""
+    return ('<div class="mo" data-n="%d">+%d%s</div>' % (n, n, unit)) if n > 0 else ""
+
 def card(title, body, cls="", cid=None, det=None):
     """Carte HUD. Avec cid : focalisable (D-pad) et ouvrable en vue détaillée (.det, masquée par défaut)."""
+    tt, _, ts = title.partition("|")             # « Titre long|Court » : titre court dans le petit panneau
+    title = tt
+    h2 = E(tt) if not ts else '<span class="lg">%s</span><span class="sh">%s</span>' % (E(tt), E(ts))
     if not cid:
-        return '<div class="card %s"><h2>%s</h2>%s</div>' % (cls, E(title), body)
+        return '<div class="card %s"><h2>%s</h2>%s</div>' % (cls, h2, body)
     return ('<div class="card %s" id="c-%s" data-k="%s" data-t="%s" tabindex="0" role="button"><h2>%s</h2><div class="sum">%s</div>'
-            '<div class="det" style="display:none">%s</div></div>') % (cls, cid, cid, E(title, True), E(title), body, det or "")
+            '<div class="det" style="display:none">%s</div></div>') % (cls, cid, cid, E(title, True), h2, body, det or "")
 
 def pbar(pct, cls=""):
     return '<div class="pbar"><div class="pfill %s" style="width:%d%%"></div></div>' % (cls, max(0, min(100, int(pct))))
@@ -204,11 +218,12 @@ def gauge(pct, big, small, label, color=CY, spin=False):
     """Jauge circulaire : grand chiffre au centre, légende sous le cercle (bloc .g3)."""
     sp = '<div class="spin1"></div><div class="spin2"></div>' if spin else ""
     return ('<div class="g3"><div class="gbox">%s<div class="gsq"></div>%s<div class="gtxt"><div class="gnum">%s%s</div></div></div>'
-            '<div class="cap">%s</div></div>') % (sp, ring(pct, color), big, (" <small>%s</small>" % small) if small else "", E(label))
+            '<div class="cap">%s</div></div>') % (sp, ring(pct, color), big, (" <small>%s</small>" % small) if small else "",
+                                                  E(label) if "|" not in label else '<span class="lg">%s</span><span class="sh">%s</span>' % tuple(E(x) for x in label.split("|", 1)))
 
-def mini(pct, big, name, color=CY):
-    return ('<div class="mini"><div class="gbox" style="max-width:112px"><div class="gsq"></div>%s<div class="gtxt"><div class="gnum">%s</div></div></div>'
-            '<div class="nm">%s</div></div>') % (ring(pct, color), big, E(name))
+def mini(pct, big, name, color=CY, w=None):
+    return ('<div class="mini"%s><div class="gbox" style="max-width:112px" data-m="1"><div class="gsq"></div>%s<div class="gtxt"><div class="gnum">%s</div></div></div>'
+            '<div class="nm">%s</div></div>') % ((' style="width:%.2f%%"' % w) if w else "", ring(pct, color), big, E(name))
 
 def curve(values, labels, goal=None, uid="c", wide=False):
     """Courbe SVG (zone + trait + dernier point) ; une cellule de largeur égale par jour."""
@@ -256,14 +271,15 @@ def head_inner(v, nav):
     return ('<div id="hd"><div class="clock">%02d:%02d</div><div class="date">%s %d %s<small>Life Dashboard · en ligne</small></div>%s%s</div>'
             % (n.hour, n.minute, JOURS[n.weekday()], n.day, MOIS[n.month - 1], nav.replace("<a ", '<a data-k="nav" ', 1), meteo))
 
-def page(title, body, refresh=30, tail="", noscript_refresh=0):
+def page(title, body, refresh=30, tail="", noscript_refresh=0, bodycls=""):
     """refresh > 0 : meta refresh. noscript_refresh > 0 : meta refresh seulement si JavaScript est désactivé (secours)."""
     meta = '<meta http-equiv="refresh" content="%d">' % refresh if refresh else ""
     if noscript_refresh:
         meta += '<noscript><meta http-equiv="refresh" content="%d"></noscript>' % noscript_refresh
     return ('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">%s<meta name="viewport" content="width=device-width, initial-scale=1">'
             '<meta name="apple-mobile-web-app-capable" content="yes"><title>%s</title><style>%s</style></head>'
-            '<body>%s%s</body></html>' % (meta, E(title), CSS, body, tail))
+            '<body%s>%s%s</body></html>' % (meta, E(title), CSS + (DASH_CSS if bodycls else ""),
+                                                  (' class="%s"' % bodycls) if bodycls else "", body, tail))
 
 def demo_banner(v):
     if not v["demo"]: return ""
@@ -273,7 +289,7 @@ def demo_banner(v):
 
 def fragment(v):
     """Contenu rafraîchi par le script : en-tête (#hd), jauges (#c-resume), cartes (#cols), pied (#ft)."""
-    det = v.get("det", {})
+    det = v.get("det", {}); tv = bool(v.get("tv"))
     s, w, ca = v["sleep"], v["weight"], v["calories"]
     g = []
     sc = v["score"]
@@ -284,7 +300,7 @@ def fragment(v):
     else:
         g.append(gauge(0, "–", "", "Ma journée", CY, True)); sc_sub = ""
     pc = 100.0 * ca["value"] / ca["goal"] if ca["goal"] else 0
-    g.append(gauge(pc, num(ca["value"], 0), "kcal", "Calories · obj. %s" % num(ca["goal"], 0), GR if pc <= 100 else AM))
+    g.append(gauge(pc, num(ca["value"], 0), "kcal", "Calories · obj. %s|Calories" % num(ca["goal"], 0), GR if pc <= 100 else AM))
     gp = [min(100, x["progress"]["pct"]) for x in v["goals"]]
     avg = sum(gp) / float(len(gp)) if gp else 0
     g.append(gauge(avg, "%d" % round(avg), "%", "Objectifs", CY))
@@ -294,52 +310,60 @@ def fragment(v):
     sp = v.get("sport")
     if sp:
         title = "Repos" if sp["rest"] else sp["session"]
-        rings = "".join(mini(x["pct"], "%d/%d" % (x["value"], x["target"]), x["name"], GR if x["pct"] >= 100 else CY) for x in sp["goals"])
-        btn = "" if sp["rest"] and not sp["running"] else '<div style="margin-top:8px"><a class="btn" data-k="gosport" href="sport">%s</a></div>' % (
-            "Reprendre la séance" if sp["running"] else "Lancer le mode sport")
+        rings = "".join(mini(x["pct"], "%d/%d" % (x["value"], x["target"]), short(x["name"]), GR if x["pct"] >= 100 else CY) for x in sp["goals"])
+        btn = "" if sp["rest"] and not sp["running"] else '<div class="bt"><a class="btn" data-k="gosport" href="sport">%s</a></div>' % (
+            '<span class="lg">Reprendre la séance</span><span class="sh">Reprendre</span>' if sp["running"] else '<span class="lg">Lancer le mode sport</span><span class="sh">Lancer</span>')
         sub_ = "Jour de récupération : repos complet ou marche" if sp["rest"] else "%d exercice%s au programme" % (sp["n"], "s" if sp["n"] > 1 else "")
-        c.append(card("Séance du jour", '<div class="big">%s</div><div class="sub">%s</div><div style="margin-top:8px">%s<div class="clr"></div></div>%s' % (
-            E(title), sub_, rings, btn), cid="sport", det=det.get("sport")))
+        c.append(card("Séance du jour", '<div class="lf"><div class="big sm">%s</div><div class="sub">%s</div>%s</div><div class="rt">%s</div><div class="clr"></div>' % (
+            E(title), sub_, btn, rings), cid="sport", det=det.get("sport")))
+    else:
+        c.append(card("Séance du jour", '<div class="sub">Pas de programme de sport</div>', cid="sport", det=det.get("sport")))
     d = w["delta7"]
     trend = "" if d is None else "%s%s kg sur 7 jours" % ("+" if d > 0 else "−", num(abs(d)))
     c.append(card("Sommeil", '<div class="big">%s</div><div class="sub">%s</div>%s' % (
-        hm(s["last"]), ("couché %s · levé %s · objectif %s" % (E(s["bed"]), E(s["wake"]), hm(s["goal"]))) if s["bed"]
-        else "objectif %s" % hm(s["goal"]), curve(s["series"], s["labels"], s["goal"], "gs")), cid="sommeil", det=det.get("sommeil")))
+        hm(s["last"]), (("couché %s · levé %s" % (E(s["bed"]), E(s["wake"]))) if tv else ("couché %s · levé %s · objectif %s" % (E(s["bed"]), E(s["wake"]), hm(s["goal"])))) if s["bed"]
+        else "objectif %s" % hm(s["goal"]), curve(s["series"], s["labels"], s["goal"], "gs", True)), cid="sommeil", det=det.get("sommeil")))
     c.append(card("Poids", '<div class="big">%s <small>kg</small></div><div class="sub">%s</div>%s' % (
-        num(w["last"]), trend or "&nbsp;", curve(w["series"], w["labels"], None, "gw")), cid="poids", det=det.get("poids")))
+        num(w["last"]), trend or "&nbsp;", curve(w["series"], w["labels"], None, "gw", True)), cid="poids", det=det.get("poids")))
     pp = 100.0 * ca["protein"] / ca["protein_goal"] if ca.get("protein_goal") else 0
     prot = ('<div class="sub">Protéines : %s / %s g</div>%s' % (num(ca["protein"], 0), num(ca["protein_goal"], 0), pbar(pp, "ok"))
             if ca.get("protein_goal") else "")
+    nm_ = len(ca.get("meals", []))
+    km = (1 if nm_ == 1 else 0) if tv else (1 if nm_ > 2 else 2)
     ml = "".join('<div class="row"><span class="l">%s</span><span class="r">%s kcal</span></div>' % (
-        E(x["description"]), num(x["kcal"], 0)) for x in ca.get("meals", [])[:4])
+        E(x["description"]), num(x["kcal"], 0)) for x in ca.get("meals", [])[:km]) + more(len(ca.get("meals", [])) - km, " repas" if km == 0 else "")
     c.append(card("Nutrition", '<div class="big">%s <small>/ %s kcal</small></div>%s%s%s' % (
         num(ca["value"], 0), num(ca["goal"], 0), pbar(pc, "ok" if pc <= 100 else ""), prot,
-        ml or '<div class="sub">Aucun repas noté : dis à Jarvis ce que tu as mangé</div>'), cid="nutrition", det=det.get("nutrition")))
+        ml or '<div class="sub"><span class="lg">Aucun repas noté. Dis-le à Jarvis</span><span class="sh">Aucun repas noté</span></div>'), cid="nutrition", det=det.get("nutrition")))
     if sc:
         dots = "".join('<span%s>●</span>' % ("" if i < k else ' class="off"') for i in range(win))
         c.append(card("Série", '<div class="sub">%s</div><div class="dots">%s</div>' % (sc_sub, dots), cid="serie", det=det.get("serie")))
+    else:
+        c.append(card("Série", '<div class="sub">Pas encore de série</div>', cid="serie", det=det.get("serie")))
     gl = [x for x in v["goals"] if x.get("metric_or_action", x.get("action")) not in sport.CLASSES]
+    gshow = gl if len(gl) <= 6 else gl[:5]
     c.append(card("Objectifs", ("".join(
-        mini(min(100, x["progress"]["pct"]), "%d%%" % round(x["progress"]["pct"]), x["name"],
-             GR if x["progress"]["pct"] >= 100 else CY) for x in gl) + '<div class="clr"></div>') if gl else vide(*VIDE["objectifs"]),
+        mini(min(100, x["progress"]["pct"]), "%d%%" % round(x["progress"]["pct"]), short(x["name"]),
+             GR if x["progress"]["pct"] >= 100 else CY, 100.0 / max(len(gshow), 4)) for x in gshow) + (('<div class="mini"><div class="gnum mo2">+%d</div></div>' % (len(gl) - 5)) if len(gl) > 6 else "")
+        + '<div class="clr"></div>') if gl else vide(*VIDE["objectifs"]),
         cid="objectifs", det=det.get("objectifs")))
     t = v["tasks"]
     tq = "?tv=1" if v.get("tv") else ""
-    tb = "".join('<form method="post" action="do/task/%d/done%s"><button class="task" type="submit" data-k="t%d"><i>○</i>%s</button></form>' % (
-        x["id"], tq, x["id"], E(x["title"])) for x in t) or '<div class="sub">Rien à faire pour le moment</div>'
+    tb = "".join('<form class="it" method="post" action="do/task/%d/done%s"><button class="task" type="submit" data-k="t%d"><i>○</i>%s</button></form>' % (
+        x["id"], tq, x["id"], E(x["title"])) for x in t[:(4 if tv else 6)]) + more(len(t) - (4 if tv else 6)) or '<div class="sub">Rien à faire pour le moment</div>'
     c.append(card("Tâches · %d faite%s" % (v["done_today"], "s" if v["done_today"] > 1 else ""), tb, cid="taches", det=det.get("taches")))
-    c.append(card("À refaire", "".join('<div class="row"><span class="l late">%s</span><span class="r">%s</span></div>' % (
-        E(o["name"]), jours(o["days_since"])) for o in v["overdue"]) or vide(*VIDE["recurrences"]), cid="recurrences", det=det.get("recurrences")))
-    c.append(card("Missions maison", "".join('<div class="row"><span class="l">%s</span><span class="r">%d / %d</span></div>%s' % (
-        E(m["name"]), m["progress"]["done"], m["progress"]["total"], pbar(m["progress"]["pct"])) for m in v["missions"]) or vide(*VIDE["missions"]),
+    c.append(card("À refaire", "".join('<div class="row it"><span class="l late">%s</span><span class="r">%s</span></div>' % (
+        E(o["name"]), '<span class="lg">%s</span><span class="sh">%s</span>' % (jours(o["days_since"]), ("%d j" % o["days_since"]) if o["days_since"] else "auj.")) for o in v["overdue"][:(3 if tv else 4)]) + more(len(v["overdue"]) - (3 if tv else 4)) or vide(*VIDE["recurrences"]), cid="recurrences", det=det.get("recurrences")))
+    c.append(card("Missions maison|Missions", "".join('<div class="it"><div class="row"><span class="l">%s</span><span class="r">%d / %d</span></div>%s</div>' % (
+        E(m["name"]), m["progress"]["done"], m["progress"]["total"], pbar(m["progress"]["pct"])) for m in v["missions"][:(2 if tv else 3)]) + more(len(v["missions"]) - (2 if tv else 3)) or vide(*VIDE["missions"]),
         cid="missions", det=det.get("missions")))
-    c.append(card("Projets à relancer", "".join('<div class="row"><span class="l">%s</span><span class="r">%s</span></div>' % (
-        E(p["name"]), "%d j" % p["days_since_progress"]) for p in v["dormant"]) or vide(*VIDE["projets"]), cid="projets", det=det.get("projets")))
-    c.append(card("Suggestions", "".join('<div class="sug">%s</div>' % E(x) for x in v["suggestions"])
+    c.append(card("Projets à relancer|Projets", "".join('<div class="row it"><span class="l">%s</span><span class="r">%s</span></div>' % (
+        E(p["name"]), "%d j" % p["days_since_progress"]) for p in v["dormant"][:(3 if tv else 4)]) + more(len(v["dormant"]) - (3 if tv else 4)) or vide(*VIDE["projets"]), cid="projets", det=det.get("projets")))
+    c.append(card("Suggestions", "".join('<div class="sug it">%s</div>' % E(x) for x in v["suggestions"][:2]) + more(len(v["suggestions"]) - 2)
                   or '<div class="sub">Les suggestions arrivent une à deux fois par jour.</div>', cid="suggestions", det=det.get("suggestions")))
     foot = ('<div class="foot" id="ft">Mis à jour à %02d:%02d:%02d%s</div>' % (
         v["now"].hour, v["now"].minute, v["now"].second,
-        ' · <a href="reglages">Réglages</a>' + ("" if v["demo"] else ' · <form method="post" action="do/demo"><input type="hidden" name="state" value="on"><button type="submit">Mode démo</button></form>')))
+        ' · <a href="reglages"%s>Réglages</a>' % (' tabindex="-1"' if tv else "") + ("" if v["demo"] else ' · <form method="post" action="do/demo"><input type="hidden" name="state" value="on"><button type="submit"%s>Mode démo</button></form>' % (' tabindex="-1"' if tv else ""))))
     nav = "" if v.get("tv") else '<div class="nav"><a href="saisie">Saisie rapide</a></div>'
     return head_inner(v, nav) + hero + '<div class="cols" id="cols">' + "".join(c) + "</div>" + foot
 
@@ -352,7 +376,7 @@ def dashboard(v, msg=""):
     body = (demo_banner(v) + '<div class="wrap" id="wrap"><div class="head"><div class="orb"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>'
             + hd + '</div>' + flash + '<div id="live">' + rest + '</div></div>'
             '<div id="bd"></div><div id="ov"><div id="ob" tabindex="0"></div></div>')
-    return page("Life Dashboard", body, refresh=0, tail=dashjs.SCRIPT, noscript_refresh=30)
+    return page("Life Dashboard", body, refresh=0, tail=dashjs.SCRIPT, noscript_refresh=30, bodycls="dash tv" if v.get("tv") else "dash")
 
 def saisie(v, actions, last_weight, msg=""):
     f = lambda inner, act: '<form method="post" action="%s">%s</form>' % (act, inner)

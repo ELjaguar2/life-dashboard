@@ -1,0 +1,161 @@
+.sh{display:none}
+/* Tableau de bord sur un seul écran, sans défilement (TV 1920x1080, panneau TV 1250 px, iPad paysage 1024x768, iOS 9).
+   Mise en page par positionnement absolu en pourcentages, tailles en vh / vw (sans les propriétés interdites par iOS 9).
+   Grille 4 colonnes x 4 lignes. Minimum de texte : 1.67vh (= 18 px à 1080p). Portrait / téléphone : l'ancienne mise en page défilante. */
+@media (min-aspect-ratio:5/4){
+body.dash{overflow:hidden;font-size:1.9vh;line-height:1.3}
+.dash .wrap{position:absolute;left:0;top:0;right:0;bottom:0;max-width:none;margin:0;padding:0;overflow:hidden}
+.dash .head{position:absolute;left:1.2vw;right:1.2vw;top:.8vh;height:9vh;margin:0;padding:0;overflow:hidden;border-bottom-width:1px}
+.dash .orb{width:7.4vh;height:7.4vh;margin:.2vh 1.6vw 0 .2vh}
+.dash .orb .o1{width:7.4vh;height:7.4vh}
+.dash .orb .o2{top:1.1vh;left:1.1vh;width:5.2vh;height:5.2vh}
+.dash .orb .o3{top:2.4vh;left:2.4vh;width:2.6vh;height:2.6vh}
+.dash .clock{font-size:7.2vh;letter-spacing:.4vh}
+.dash .date{margin:1vh 0 0 1.6vw;font-size:2.4vh;letter-spacing:.3vh}
+.dash .date small{margin-top:.4vh;font-size:1.67vh;letter-spacing:.5vh}
+.dash .meteo{font-size:1.9vh;letter-spacing:.2vh}
+.dash .meteo b{font-size:4.6vh}
+.dash .nav{margin:1.2vh 0 0 1.4vw;font-size:1.67vh;letter-spacing:.3vh}
+.dash .nav a{padding:.9vh 1.4vh}
+.dash .msg{position:fixed;left:25%;right:25%;bottom:4.4vh;z-index:30;margin:0;padding:.8vh 1.6vh;font-size:1.9vh;text-align:center;
+ -webkit-animation:msgoff 10s linear forwards;animation:msgoff 10s linear forwards}
+@-webkit-keyframes msgoff{0%,85%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes msgoff{0%,85%{opacity:1}100%{opacity:0;visibility:hidden}}
+.dash .demo{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:.5vh 1.2vw;font-size:1.67vh;letter-spacing:.1vh;line-height:2.6vh}
+.dash .demo button{font-size:1.67vh;padding:.2vh 1.2vh}
+.dash #live{position:absolute;left:1.2vw;right:1.2vw;top:10.6vh;bottom:4.2vh}
+.dash #cols{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;-webkit-column-count:auto;column-count:auto;pointer-events:none}
+.dash .card{position:absolute;display:block;margin:0;padding:.8vh 1vw .6vh 1vw;overflow:hidden;pointer-events:auto;
+ width:-webkit-calc(25% - 1vh);width:calc(25% - 1vh);height:-webkit-calc(25% - 1vh);height:calc(25% - 1vh)}
+.dash .card:before,.dash .card:after{width:1.8vh;height:1.8vh}
+.dash .card h2{margin:0 0 .6vh 0;font-size:1.67vh;letter-spacing:.35vh;white-space:nowrap;overflow:hidden}
+.dash .card h2:before{width:.7vh;height:.7vh;margin:0 1vh .1vh 0}
+/* emplacements (colonne, ligne) */
+.dash #c-resume{left:0;top:0;width:-webkit-calc(50% - 1vh);width:calc(50% - 1vh);padding:.8vh .6vw .4vh .6vw}
+.dash #c-sport{left:50%;top:0}
+.dash #c-nutrition{left:75%;top:0}
+.dash #c-sommeil{left:0;top:25%}
+.dash #c-poids{left:25%;top:25%}
+.dash #c-serie{left:50%;top:25%}
+.dash #c-objectifs{left:0;top:50%;width:-webkit-calc(50% - 1vh);width:calc(50% - 1vh)}
+.dash #c-missions{left:50%;top:50%}
+.dash #c-taches{left:75%;top:25%;height:-webkit-calc(50% - 1vh);height:calc(50% - 1vh)}
+.dash #c-recurrences{left:0;top:75%}
+.dash #c-projets{left:25%;top:75%}
+.dash #c-suggestions{left:50%;top:75%}
+/* jauges du résumé */
+.dash .hero{padding-top:.8vh;padding-bottom:.4vh}
+.dash .g3{padding:0 .4vw}
+.dash .gbox{max-width:14.2vh}
+.dash .gnum{font-size:4.4vh}
+.dash .gnum small{display:block;margin-top:.3vh;font-size:1.67vh}
+.dash .g3 .cap{margin-top:.8vh;font-size:1.67vh;letter-spacing:.25vh;white-space:nowrap;overflow:hidden}
+.dash .glab{font-size:1.67vh}
+/* textes */
+.dash .big{font-size:4.8vh;line-height:1.05}
+.dash .big small{font-size:2.2vh}
+.dash .big.sm{font-size:3.4vh;max-height:7.2vh;overflow:hidden}
+.dash .sub{font-size:1.7vh;letter-spacing:.1vh;line-height:1.25;max-height:4.4vh;overflow:hidden}
+.dash .row{margin:.55vh 0;font-size:1.85vh}
+.dash .row .r{letter-spacing:.1vh;white-space:nowrap}
+.dash .row .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:66%}
+.dash .pbar{height:.6vh;margin:.6vh 0 .4vh 0}
+.dash .mo{margin-top:.4vh;font-size:1.85vh;color:#35e0ff;letter-spacing:.2vh}
+.dash .lf{float:left;width:52%}
+.dash .rt{float:right;width:46%}
+.dash .bt{margin-top:.7vh}
+.dash .btn{font-size:1.67vh;padding:.7vh 1.3vh;letter-spacing:.2vh}
+.dash .rt .mini{width:50%;padding:0 .2vw}
+.dash .shp .cbox{margin:0}
+/* mini-jauges */
+.dash .mini{width:16.66%;padding:.2vh .2vw 0 .2vw}
+.dash .mini .gbox{max-width:8vh !important}
+.dash .mini .gnum{font-size:2.1vh;text-shadow:none}
+.dash .mini .nm{margin-top:.4vh;font-size:1.67vh;letter-spacing:0;line-height:1.15;height:3.9vh;overflow:hidden}
+.dash .mini .mo2{margin-top:2vh;font-size:3vh;color:#35e0ff}
+.dash #c-sport .mini .gbox{max-width:6.4vh !important}
+.dash #c-sport .mini .gnum{font-size:1.75vh}
+.dash #c-sport .mini .nm{height:2.2vh;font-size:1.67vh;white-space:nowrap;text-overflow:ellipsis}
+/* courbes */
+.dash .cbox{margin-top:.4vh}
+.dash .labs{margin-top:.2vh}
+.dash .labs span{font-size:1.67vh;letter-spacing:0}
+/* tâches */
+.dash .task{margin:.45vh 0;padding:.7vh 1vh;font-size:1.85vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash .task i{margin-right:.9vh}
+.dash .dots{font-size:3.4vh;letter-spacing:1vh;margin-top:1.2vh}
+.dash #c-serie .sub{font-size:2.2vh}
+.dash .sug{margin:.6vh 0;padding-left:1vh;font-size:1.75vh;line-height:1.25;max-height:5.6vh;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.dash .vide{margin:.2vh 0 0 0;padding:.8vh 1vh;max-height:12vh;overflow:hidden}
+.dash .vide .vt{font-size:1.85vh}
+.dash .vide .vs{margin-top:.4vh;font-size:1.67vh;line-height:1.25}
+.dash .foot{position:fixed;left:1.2vw;right:1.2vw;bottom:.5vh;padding:0;font-size:1.67vh;letter-spacing:.2vh;line-height:3vh;height:3vh;overflow:hidden;white-space:nowrap}
+.dash .foot button{font-size:1.67vh;letter-spacing:.2vh}
+}
+@media (min-aspect-ratio:5/4) and (max-aspect-ratio:3/2){.dash #c-sport .lf .sub{display:none}.dash .big.sm{font-size:3vh}}
+/* Mode télé : textes lisibles à 3 m (minimum 2.2vh = 12 px CSS sur une WebView 960x540) et zone libre en bas à droite pour la bulle Jarvis */
+@media (min-aspect-ratio:5/4){
+body.tv.dash{font-size:2.3vh}
+.tv .card h2{font-size:2.2vh;letter-spacing:.25vh}
+.tv .date small,.tv .nav,.tv .labs span,.tv .btn,.tv .glab,.tv .foot,.tv .foot button,.tv .demo,.tv .demo button{font-size:2.2vh}
+.tv .date small{letter-spacing:.3vh}
+.tv .meteo{font-size:2.2vh}
+.tv .g3 .cap{font-size:2.2vh;letter-spacing:.1vh}
+.tv .sub,.tv .row,.tv .task,.tv .mo,.tv .sug,.tv .vide .vt,.tv .vide .vs,.tv .mini .nm,.tv #c-sport .mini .nm,.tv #c-serie .sub{font-size:2.2vh}
+.tv .sub{max-height:5.8vh}
+.tv .gnum small{font-size:2.2vh}
+.tv .mini .nm{height:5.6vh}
+.tv .mini .gnum{font-size:2.4vh}
+.tv .mini .gbox{max-width:9vh !important}
+.tv #c-sport .mini .gbox{max-width:7vh !important}
+.tv #c-sport .mini .gnum{font-size:2.1vh}
+.tv #c-sport .mini .nm{height:3vh}
+.tv .row .l{max-width:62%}
+.tv .sug{max-height:6.2vh}
+.tv .task{padding:.35vh 1vh;margin:.3vh 0}
+.tv #c-taches{height:26.3vh}
+.tv #c-suggestions{width:-webkit-calc(21% - 1vh);width:calc(21% - 1vh)}
+.tv .big{font-size:4.3vh}
+.tv #c-sport .lf .sub{display:none}
+.tv .cbox.wide{margin-top:0}
+.tv .labs{margin-top:0;line-height:1.1}
+.tv .pbar{margin:.4vh 0 .3vh 0}
+.tv .cbox.wide .csq{padding-bottom:11%}
+.tv .card{padding-top:.6vh}
+.tv #ob:after{content:"";display:block;height:17vh}
+}
+/* Petit panneau (hauteur < 560 px CSS) : annule les règles « téléphone » de max-width:640px et agrandit les textes (minimum 2.5vh) */
+@media (min-aspect-ratio:5/4){
+.dash .g3{float:left;width:33.33%;padding:0 .4vw}
+.dash .meteo{float:right;text-align:right;clear:none;margin:0;max-width:34%;line-height:1.15}
+.dash .nav{float:right;clear:none;margin:1.2vh 0 0 1.4vw}
+.dash .date{float:left;margin:1vh 0 0 1.6vw}
+}
+@media (min-aspect-ratio:5/4) and (max-height:560px){
+.dash .card h2,.dash .date small,.dash .nav,.dash .labs span,.dash .btn,.dash .glab,.dash .foot,.dash .foot button,.dash .demo,.dash .demo button,.dash .meteo,
+.dash .sub,.dash .row,.dash .task,.dash .mo,.dash .sug,.dash .vide .vt,.dash .vide .vs,.dash .mini .nm,.dash #c-sport .mini .nm,.dash #c-serie .sub,.dash .g3 .cap{font-size:2.5vh}
+.dash .lg{display:none}.dash .sh{display:inline}
+.dash #c-sport .lf{width:43%}.dash #c-sport .rt{width:55%}.dash #c-sport .big.sm{font-size:2.8vh}
+.dash #c-sport .btn{padding:.5vh .7vh;letter-spacing:0}
+.dash #c-sport .lf{overflow:hidden}
+.dash .card h2{letter-spacing:.12vh}
+.dash .g3 .cap{letter-spacing:0}
+.dash .big{font-size:4.6vh}
+.dash .big.sm{font-size:3.4vh}
+.dash .gnum{font-size:4.4vh}
+.dash .mini .gnum,.dash #c-sport .mini .gnum{font-size:2.5vh}
+.dash .mini .gbox{max-width:7.4vh !important}
+.dash #c-sport .mini .gbox{max-width:6.2vh !important}
+.dash .mini .nm{height:6.4vh}
+.dash #c-sport .mini .nm{height:3.2vh}
+.dash #c-sport .lf .sub{display:none}
+.dash .task{padding:.3vh .8vh;margin:.3vh 0}
+.dash .row{margin:.4vh 0}
+.dash .vide{max-height:20vh}
+.dash #c-suggestions .sub,.dash #c-nutrition .sub{max-height:11vh}
+.dash #c-suggestions .sug{max-height:11vh;-webkit-line-clamp:3;line-clamp:3}
+.dash .sub{max-height:6vh}
+.dash .gnum small,.dash .big small{font-size:2.5vh}
+.dash .cbox.wide{margin-top:0}
+.dash .labs{margin-top:0;line-height:1.1}
+}
