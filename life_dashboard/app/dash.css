@@ -36,17 +36,16 @@ body.dash{overflow:hidden;font-size:1.9vh;line-height:1.3}
 .dash #c-nutrition{left:75%;top:0}
 .dash #c-sommeil{left:0;top:25%}
 .dash #c-poids{left:25%;top:25%}
-.dash #c-serie{left:50%;top:25%}
 .dash #c-objectifs{left:0;top:50%;width:-webkit-calc(50% - 1vh);width:calc(50% - 1vh)}
-.dash #c-missions{left:50%;top:50%}
+.dash #c-missions{left:50%;top:25%}
 .dash #c-taches{left:75%;top:25%;height:-webkit-calc(50% - 1vh);height:calc(50% - 1vh)}
-.dash #c-recurrences{left:0;top:75%}
-.dash #c-projets{left:25%;top:75%}
-.dash #c-suggestions{left:50%;top:75%}
+.dash #c-recurrences{left:50%;top:50%}
+.dash #c-projets{left:0;top:75%}
+.dash #c-suggestions{left:25%;top:75%}
 /* jauges du résumé */
 .dash .hero{padding-top:.8vh;padding-bottom:.4vh}
 .dash .g3{padding:0 .4vw}
-.dash .gbox{max-width:14.2vh}
+.dash .gbox{max-width:14.8vh;margin-left:auto;margin-right:auto}
 .dash .gnum{font-size:4.4vh}
 .dash .gnum small{display:block;margin-top:.3vh;font-size:1.67vh}
 .dash .g3 .cap{margin-top:.8vh;font-size:1.67vh;letter-spacing:.25vh;white-space:nowrap;overflow:hidden}
@@ -113,7 +112,6 @@ body.tv.dash{font-size:2.3vh}
 .tv .row .l{max-width:62%}
 .tv .sug{max-height:6.2vh}
 .tv .task{padding:.35vh 1vh;margin:.3vh 0}
-.tv #c-taches{height:26.3vh}
 .tv #c-suggestions{width:-webkit-calc(21% - 1vh);width:calc(21% - 1vh);height:-webkit-calc(16% - 1vh);height:calc(16% - 1vh)}
 .tv .vide{padding:.3vh .8vh}
 .tv .vide .vs{margin-top:0;line-height:1.15;max-height:5.3vh;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -139,6 +137,7 @@ body.tv.dash{font-size:2.3vh}
 .dash .sub,.dash .row,.dash .task,.dash .mo,.dash .sug,.dash .vide .vt,.dash .vide .vs,.dash .mini .nm,.dash #c-sport .mini .nm,.dash #c-serie .sub,.dash .g3 .cap{font-size:2.5vh}
 .dash .lg{display:none}.dash .sh{display:inline}
 .dash #c-sport .lf{width:43%}.dash #c-sport .rt{width:55%}.dash #c-sport .big.sm{font-size:2.8vh}
+.dash #c-course .sub{max-height:9.6vh}
 .dash #c-sport .btn{padding:.5vh .7vh;letter-spacing:0}
 .dash #c-sport .lf{overflow:hidden}
 .dash .card h2{letter-spacing:.12vh}
@@ -167,3 +166,27 @@ body.tv.dash{font-size:2.3vh}
 .tv #c-suggestions .sug{max-height:6.6vh;-webkit-line-clamp:2;line-clamp:2;margin-right:5vh}
 .tv #c-suggestions .mo{position:absolute;right:1vw;top:.7vh;margin:0}
 }
+/* vignette de l'exercice dans la carte Séance du jour */
+@media (min-aspect-ratio:5/4){
+.dash #c-sport .btn .lg{display:none}.dash #c-sport .btn .sh{display:inline}
+.dash .sth{width:8.6vh;height:8.6vh;margin:0 .9vh .3vh 0}
+.dash #c-sport .lf{width:58%}.dash #c-sport .rt{width:40%}
+.dash #c-sport .big.sm{font-size:2.7vh;max-height:6vh}
+}
+@media (min-aspect-ratio:5/4) and (max-width:700px){.dash .sth{display:none}.dash #c-sport .lf{width:43%}.dash #c-sport .rt{width:55%}}
+/* libellés des anneaux de la Séance du jour (Course / Muscu) sans coupure */
+@media (min-aspect-ratio:5/4) and (min-width:701px){
+.dash #c-sport .lf{width:54%}.dash #c-sport .rt{width:44%}
+.dash #c-sport .rt .mini{padding:0}
+.dash #c-sport .mini .nm{overflow:visible;text-overflow:clip;letter-spacing:0}
+}
+/* Tâches : la carte occupe 2 lignes, éléments plus grands */
+@media (min-aspect-ratio:5/4){
+.dash #c-taches .task{padding:.9vh 1.1vh;margin:.6vh 0}
+.tv #c-taches .task{font-size:2.5vh}
+}
+@media (min-aspect-ratio:5/4) and (max-width:700px){.tv #c-suggestions{height:-webkit-calc(25% - 1vh);height:calc(25% - 1vh)}}
+@media (min-aspect-ratio:5/4) and (max-width:700px){.dash #c-sport .rt .mini{padding:0}.dash #c-sport .mini .nm{overflow:visible;text-overflow:clip;letter-spacing:0;font-size:2.4vh}}
+/* Pi (sans carte Course) : Suggestions garde sa taille normale (colonne 2, la bulle Jarvis est en bas à droite) */
+@media (min-aspect-ratio:5/4){.tv #c-suggestions{width:-webkit-calc(25% - 1vh);width:calc(25% - 1vh);height:-webkit-calc(25% - 1vh);height:calc(25% - 1vh)}
+.tv #c-suggestions .sug{max-height:none;margin-right:0}.tv #c-suggestions .mo{position:static;margin:.4vh 0 0 0}}

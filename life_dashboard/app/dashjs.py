@@ -11,7 +11,7 @@ var D=document,W=window,OPEN=null,lastAct=0,lastRef=0,busy=false,fails=0,live=$(
 function $(i){return D.getElementById(i);}
 function now(){return new Date().getTime();}
 var ALIAS={sleep:'sommeil',weight:'poids',poid:'poids',tasks:'taches',task:'taches',summary:'resume',day:'resume',journee:'resume',recurring:'recurrences',
- refaire:'recurrences',projects:'projets',project:'projets',goals:'objectifs',streak:'serie',calories:'nutrition',food:'nutrition',seance:'sport',sports:'sport',mission:'missions'};
+ refaire:'recurrences',projects:'projets',project:'projets',goals:'objectifs',streak:'resume',serie:'resume',calories:'nutrition',food:'nutrition',seance:'sport',sports:'sport',mission:'missions'};
 function norm(id){id=String(id==null?'':id).toLowerCase().replace(/^#/,'');try{id=decodeURIComponent(id);}catch(e){}
  id=id.replace(/[éèêë]/g,'e').replace(/[àâ]/g,'a').replace(/[ôö]/g,'o').replace(/[ûù]/g,'u').replace(/[îï]/g,'i').replace(/ç/g,'c').replace(/[^a-z0-9]/g,'');return ALIAS[id]||id;}
 function isCard(t){return !!(t&&t.nodeType===1&&t.getAttribute('data-t')&&/(^| )card( |$)/.test(t.className));}
@@ -57,7 +57,7 @@ function closeSection(){var id=OPEN,card,r,f;
 W.openSection=openSection;W.closeSection=closeSection;
 
 /* ---------- petit panneau : moins de lignes par carte, « +N » recalculé ---------- */
-var SMCAP={taches:3,recurrences:2,missions:1,projets:2,suggestions:1};
+var SMCAP={taches:5,recurrences:2,missions:1,projets:2,suggestions:1};
 function fitSm(){var sm=W.innerHeight<560&&W.innerWidth>=1.25*W.innerHeight,id,card,sum,its,mo,n0,k,hid,j;
  if(/(^| )sm( |$)/.test(D.body.className)!==sm){D.body.className=sm?D.body.className+' sm':D.body.className.replace(/ ?\bsm\b/,'');}
  for(id in SMCAP){if(!SMCAP.hasOwnProperty(id)){continue;}card=$('c-'+id);sum=card&&card.querySelector('.sum');if(!sum){continue;}

@@ -97,6 +97,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True})
         if method == "GET" and path in ("/", "/saisie", "/reglages", "/sport"):
             return self._page(path, q)
+        if method == "GET" and path.startswith("/static/"):
+            return self._static(path[8:])
         if method == "POST" and path.startswith("/do/sport/"):
             return self._sport(path[10:])
         if method == "POST" and path.startswith("/do/"):
@@ -113,6 +115,19 @@ class H(BaseHTTPRequestHandler):
             return self._send(e.code, {"error": e.msg})
         finally:
             c.close()
+    def _static(self, fn):
+        """Illustrations d'exercices (JPEG générés par l'utilisateur avec un outil d'IA) : fichiers publics, cache 24 h."""
+        import re
+        p = os.path.join(os.path.dirname(sport.STATIC_EX), fn) if re.match(r"^ex/[a-z0-9-]+\.jpg$", fn) else ""
+        if not p or not os.path.isfile(p):
+            return self._send(404, {"error": "introuvable"})
+        b = open(p, "rb").read()
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(b)))
+        self.send_header("Cache-Control", "public, max-age=86400")
+        self.end_headers()
+        self.wfile.write(b)
     MSG = {"task": "Tâche faite, bravo !", "event": "C'est noté.", "metric": "Mesure enregistrée.",
            "demo": "Mode démo : rien n'a été enregistré.", "demo_on": "Mode démo activé.", "demo_off": "Mode démo désactivé.",
            "err": "Saisie non valide.", "cfg": "Réglages enregistrés."}
@@ -131,7 +146,7 @@ class H(BaseHTTPRequestHandler):
                 if not v["demo"]: ai.maybe_generate()
                 return self._send(200, render.dashboard(v, msg), "text/html")
             if path == "/sport":
-                return self._send(200, sportpage.page(c, v), "text/html")
+                return self._send(200, sportpage.page(c, v, self._tv(q)), "text/html")
             if path == "/reglages":
                 cfg = {r[0]: r[1] for r in c.execute("SELECT key,value FROM config WHERE key!='api_token'")}
                 return self._send(200, render.reglages(v, score.compute(c), cfg, msg), "text/html")

@@ -105,6 +105,14 @@ En-tête `Authorization: Bearer <jeton>` (ou le jeton nu). Réponses en JSON ; e
 - Le contenu se rafraîchit toutes les 30 s par XHR (`/?frag=1`), sans recharger la page, sauf dans les 10 s qui suivent une touche ou un toucher et tant qu'une section est ouverte. Sans JavaScript, la page reste lisible (meta refresh de secours).
 - Tests : `tools/` (jsdom pour le DOM, Node pour le mode sport).
 
+## Illustrations d'exercices (0.11)
+
+Une illustration par exercice du programme (style HUD cyan, muscles travaillés en rouge, fond noir qui se fond dans le dashboard).
+- **Origine et droits : ces 27 images ont été générées par l'utilisateur avec un outil d'IA, pour un usage personnel.** Elles ne sont pas libres de droits et ne sont pas destinées à être redistribuées. Aucune image tierce n'est utilisée. (Les anciens pictogrammes SVG faits maison de la 0.9.0 ont été supprimés.)
+- Fichiers : `life_dashboard/app/static/ex/<nom>.jpg` (JPEG 800 × 800, moins de 150 Ko ; pas de WebP, iOS 9 ne le lit pas), servis publiquement à `/static/ex/<nom>.jpg` (cache 24 h). Le nom est celui de l'exercice sans la parenthèse, sans accents, avec des tirets (`Goblet squat (haltère)` → `goblet-squat`). Quelques exercices réutilisent l'image d'un autre (`IMG_ALIAS` dans `app/sport.py` : retour au calme, échauffement en footing et sortie longue → `footing`, fractionné → `fractionne`, échauffement corde à sauter → `corde-a-sauter`).
+- Préparation : `python tools/make_ex_images.py <dossier des PNG numérotés> [image corde à sauter]` (Pillow ; redimensionne et compresse). Test : `python tools/test_ex_images.py`.
+- Affichage : `/sport` (grande image à droite, boutons à gauche), carte « Séance du jour » du dashboard (vignette du premier exercice), section sport agrandie (widget « Séance du jour » avec une tuile par exercice). Un exercice sans image affiche un pictogramme de secours sur `/sport` et un carré vide dans la section.
+
 ## Sauvegarde et restauration
 
 Tout l'état est dans `/data/life.db` (+ `-wal`, `-shm`), inclus dans les sauvegardes HA de l'add-on.

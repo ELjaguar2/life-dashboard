@@ -1,4 +1,5 @@
 """Vues détaillées des cartes (affichées en plein écran par le script du dashboard). HTML seulement."""
+import re
 import json, datetime
 from html import escape as E
 import api, crud, score, sport, meals
@@ -56,7 +57,7 @@ def resume(c, v):
         h += kv("%s <span class=\"sub\">(poids %d)</span>" % (E(it["label"]), int(it["weight"])), val)
         h += pbar(0 if it["value"] is None else it["value"] * 100) + '<div class="sub" style="margin-bottom:8px">%s</div>' % E(it["how"])
     h += '<div style="margin-top:10px"><a class="btn" href="reglages">Régler les poids de la note</a></div>'
-    return h
+    return h + h3("Série : 14 derniers jours") + serie(c, v)
 
 def nutrition(c, v):
     ca = v["calories"]; ds_, kv_, pv_ = meals.week(c, 7)
@@ -121,8 +122,19 @@ def sportd(c, v):
         done.setdefault(r["d"], set()).add(r["action"])
     sess = {s["day"]: s for s in sport.sessions(c)}
     sp = v.get("sport") or {}
-    h = "".join(stat("%d / %d" % (g["value"], g["target"]), g["name"], "gr" if g["pct"] >= 100 else "") for g in sp.get("goals", []))
-    h += '<div style="margin:6px 0 8px 0"><a class="btn" href="sport">%s</a></div>' % ("Reprendre la séance" if sp.get("running") else "Lancer le mode sport")
+    t0 = sess.get(t.weekday())
+    h = ""
+    if t0 and any(it["kind"] != "rest" for it in t0["items"]):
+        tiles = "".join('<div class="xt"><div class="xi">%s</div><div class="xnm">%s</div><div class="xd">%s</div></div>' % (
+            ('<img src="%s" alt="">' % it["img"]) if it.get("img") else '<div class="xno"></div>',
+            E(re.sub(r"\s*\(.*?\)", "", it["name"]).replace("Échauffement : ", "Échauff. ")), E(it["detail"] or ""))
+            for it in t0["items"] if it["kind"] != "rest")
+        h += ('<div class="xw"><div class="xwh"><span class="xwt">%s</span><span class="xwn">%d exercice%s</span></div>%s<div class="clr"></div>'
+              '<div style="margin:2px 0 8px 0"><a class="btn" href="sport">%s</a></div></div>') % (
+            E(t0["session"]), sp.get("n", 0), "s" if sp.get("n", 0) > 1 else "", tiles, "Reprendre la séance" if sp.get("running") else "Lancer le mode sport")
+    else:
+        h += '<div class="xw"><div class="xwh"><span class="xwt">Repos</span><span class="xwn">Aujourd&#39;hui</span></div><div class="sub">Récupération : repos complet ou marche.</div></div>'
+    h += "".join(stat("%d / %d" % (g["value"], g["target"]), g["name"], "gr" if g["pct"] >= 100 else "") for g in sp.get("goals", []))
     h += h3("Cette semaine")
     for i in range(7):
         d = mon + datetime.timedelta(days=i); s = sess.get(i)
@@ -135,11 +147,6 @@ def sportd(c, v):
         elif d < t: st, cls = "non faite", "am"
         else: st, cls = "à venir", ""
         h += kv("%s · %s" % (JOURS_C[i], E(name)), '<span class="%s">%s</span>' % (cls, st), "cy" if d == t else "")
-    cur = sess.get(t.weekday())
-    if cur and any(it["kind"] != "rest" for it in cur["items"]):
-        h += h3("Aujourd'hui : " + cur["session"])
-        for it in cur["items"]:
-            h += kv(E(it["name"]), E(it["detail"] or ""))
     h += h3("Progression des charges")
     rows = c.execute("SELECT exercise, kg, ts FROM sport_loads ORDER BY ts, id").fetchall()
     by = {}

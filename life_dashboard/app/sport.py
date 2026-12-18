@@ -1,5 +1,5 @@
 """Sport : programme hebdomadaire (table program_exercises), objectifs, état du mode sport, fin de séance."""
-import json, datetime
+import json, datetime, os, re
 import db, api, crud
 from api import ApiError
 
@@ -93,6 +93,22 @@ def sport_class(text):
     return None
 
 # ---------- programme ----------
+STATIC_EX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "ex")
+
+def slug(name):
+    """« Goblet squat (haltère) » -> goblet-squat (nom de l'illustration static/ex/<slug>.jpg)."""
+    return "-".join(db.norm(re.sub(r"\(.*?\)", " ", name or "")).split())
+
+# exercices qui réutilisent l'illustration d'un autre (nom normalisé -> nom du fichier)
+IMG_ALIAS = {"echauffement-corde-a-sauter": "corde-a-sauter", "echauffement-en-footing": "footing", "retour-au-calme": "footing",
+             "sortie-longue": "footing", "2-blocs-de-10-30-30": "fractionne"}
+
+def img_for(name):
+    """Illustration (JPEG 800 px, static/ex/) ; None si absente : l'affichage garde alors un pictogramme de secours."""
+    s = slug(name)
+    s = IMG_ALIAS.get(s, s)
+    return "static/ex/%s.jpg" % s if s and os.path.exists(os.path.join(STATIC_EX, s + ".jpg")) else None
+
 def _ex(r):
     d = dict(r)
     d["extra"] = json.loads(d["extra"]) if d.get("extra") else None
@@ -107,6 +123,7 @@ def sessions(c):
             idx[k] = {"day": r["day"], "day_name": DAYS[r["day"]] if 0 <= r["day"] < 7 else "", "session": r["session"], "items": []}
             out.append(idx[k])
         e = _ex(r)
+        e["img"] = img_for(e["name"])
         if e["kind"] == "sets":
             lk = c.execute("SELECT kg, est FROM sport_loads WHERE exercise=? ORDER BY ts DESC, id DESC LIMIT 1", (e["name"],)).fetchone()
             e["last_kg"] = lk[0] if lk else None
@@ -135,7 +152,9 @@ def summary(c):
     st = get_state(c)
     return {"session": s["session"] if s else "Repos", "rest": (not s) or all(i["kind"] == "rest" for i in s["items"]),
             "n": len([i for i in s["items"] if i["kind"] != "rest"]) if s else 0,
-            "goals": sport_goals(c), "running": bool(st)}
+            "goals": sport_goals(c), "running": bool(st),
+            "img": next((img_for(i["name"]) for i in (s["items"] if s else []) if i["kind"] != "rest" and img_for(i["name"])
+                        and not i["name"].lower().startswith(("échauffement", "echauffement"))), None)}
 
 # ---------- état du mode sport (côté serveur, survit au rechargement) ----------
 def get_state(c):

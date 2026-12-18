@@ -121,6 +121,18 @@ a{color:#35e0ff;text-decoration:none}
 .oh h2{float:left;margin:8px 0 0 0;font-size:22px;font-weight:400;letter-spacing:6px;text-transform:uppercase;color:#35e0ff;text-shadow:0 0 10px rgba(53,224,255,.8)}
 .oh .btn{float:right;font-size:18px}
 #ob h3{margin:22px 0 6px 0;font-size:15px;font-weight:400;letter-spacing:4px;text-transform:uppercase;color:#35e0ff;border-bottom:1px solid rgba(53,224,255,.25);padding-bottom:4px}
+.xw{position:relative;margin:0 0 14px 0;padding:12px 16px 4px 16px;border:1px solid rgba(53,224,255,.55);background:rgba(53,224,255,.05);
+ -webkit-box-shadow:0 0 18px rgba(53,224,255,.2),inset 0 0 22px rgba(53,224,255,.08);box-shadow:0 0 18px rgba(53,224,255,.2),inset 0 0 22px rgba(53,224,255,.08)}
+.xwh{overflow:hidden;margin:0 0 10px 0}
+.xwt{float:left;font-size:30px;font-weight:200;color:#fff;text-shadow:0 0 12px rgba(53,224,255,.7)}
+.xwn{float:right;margin-top:10px;font-size:15px;letter-spacing:4px;text-transform:uppercase;color:#8fc6e0}
+.xt{float:left;width:13.2%;margin:0 .9% 10px 0;text-align:center}
+.xi{border:1px solid rgba(53,224,255,.25)}
+.xi img{display:block;width:100%;height:auto;-webkit-mix-blend-mode:screen;mix-blend-mode:screen}
+.xno{padding-bottom:100%}
+.xnm{margin-top:5px;height:2.3em;overflow:hidden;font-size:16px;line-height:1.15;color:#e8f6ff}
+.xd{font-size:16px;color:#35e0ff}
+.sth{float:left;width:11vh;height:11vh;margin:0 1vh .4vh 0;-webkit-mix-blend-mode:screen;mix-blend-mode:screen}
 .stat{display:inline-block;width:24%;vertical-align:top;margin:0 0 14px 0}
 .sv{font-size:44px;font-weight:100;color:#fff;line-height:1.1;text-shadow:0 0 12px rgba(53,224,255,.7)}
 .sv.am{color:#ffbe5c}.sv.gr{color:#4be0a0}
@@ -295,10 +307,9 @@ def fragment(v):
     sc = v["score"]
     if sc:
         win = sc["window"]; k = min(sc["streak"] or 0, win)
-        g.append(gauge(sc["value"] * 10, num(sc["value"]), "/ 10", "Ma journée", CY, True))
-        sc_sub = "jour %d sur %d" % (k, win)
+        g.append(gauge(100.0 * k / win if win else 0, "%d" % k, "/ %d" % win, "Série", CY, True))
     else:
-        g.append(gauge(0, "–", "", "Ma journée", CY, True)); sc_sub = ""
+        g.append(gauge(0, "–", "", "Série", CY, True))
     pc = 100.0 * ca["value"] / ca["goal"] if ca["goal"] else 0
     g.append(gauge(pc, num(ca["value"], 0), "kcal", "Calories · obj. %s|Calories" % num(ca["goal"], 0), GR if pc <= 100 else AM))
     gp = [min(100, x["progress"]["pct"]) for x in v["goals"]]
@@ -311,11 +322,9 @@ def fragment(v):
     if sp:
         title = "Repos" if sp["rest"] else sp["session"]
         rings = "".join(mini(x["pct"], "%d/%d" % (x["value"], x["target"]), short(x["name"]), GR if x["pct"] >= 100 else CY) for x in sp["goals"])
-        btn = "" if sp["rest"] and not sp["running"] else '<div class="bt"><a class="btn" data-k="gosport" href="sport">%s</a></div>' % (
-            '<span class="lg">Reprendre la séance</span><span class="sh">Reprendre</span>' if sp["running"] else '<span class="lg">Lancer le mode sport</span><span class="sh">Lancer</span>')
         sub_ = "Jour de récupération : repos complet ou marche" if sp["rest"] else "%d exercice%s au programme" % (sp["n"], "s" if sp["n"] > 1 else "")
-        c.append(card("Séance du jour", '<div class="lf"><div class="big sm">%s</div><div class="sub">%s</div>%s</div><div class="rt">%s</div><div class="clr"></div>' % (
-            E(title), sub_, btn, rings), cid="sport", det=det.get("sport")))
+        c.append(card("Séance du jour", '<div class="lf">%s<div class="big sm">%s</div><div class="sub">%s</div></div><div class="rt">%s</div><div class="clr"></div>' % (
+            ('<img class="sth" src="%s" alt="">' % sp["img"]) if sp.get("img") and not sp["rest"] else "", E(title), sub_ + (" · en cours" if sp["running"] else ""), rings), cid="sport", det=det.get("sport")))
     else:
         c.append(card("Séance du jour", '<div class="sub">Pas de programme de sport</div>', cid="sport", det=det.get("sport")))
     d = w["delta7"]
@@ -335,11 +344,6 @@ def fragment(v):
     c.append(card("Nutrition", '<div class="big">%s <small>/ %s kcal</small></div>%s%s%s' % (
         num(ca["value"], 0), num(ca["goal"], 0), pbar(pc, "ok" if pc <= 100 else ""), prot,
         ml or '<div class="sub"><span class="lg">Aucun repas noté. Dis-le à Jarvis</span><span class="sh">Aucun repas noté</span></div>'), cid="nutrition", det=det.get("nutrition")))
-    if sc:
-        dots = "".join('<span%s>●</span>' % ("" if i < k else ' class="off"') for i in range(win))
-        c.append(card("Série", '<div class="sub">%s</div><div class="dots">%s</div>' % (sc_sub, dots), cid="serie", det=det.get("serie")))
-    else:
-        c.append(card("Série", '<div class="sub">Pas encore de série</div>', cid="serie", det=det.get("serie")))
     gl = [x for x in v["goals"] if x.get("metric_or_action", x.get("action")) not in sport.CLASSES]
     gshow = gl if len(gl) <= 6 else gl[:5]
     c.append(card("Objectifs", ("".join(
@@ -350,7 +354,7 @@ def fragment(v):
     t = v["tasks"]
     tq = "?tv=1" if v.get("tv") else ""
     tb = "".join('<form class="it" method="post" action="do/task/%d/done%s"><button class="task" type="submit" data-k="t%d"><i>○</i>%s</button></form>' % (
-        x["id"], tq, x["id"], E(x["title"])) for x in t[:(4 if tv else 6)]) + more(len(t) - (4 if tv else 6)) or '<div class="sub">Rien à faire pour le moment</div>'
+        x["id"], tq, x["id"], E(x["title"])) for x in t[:6]) + more(len(t) - 6) or '<div class="sub">Rien à faire pour le moment</div>'
     c.append(card("Tâches · %d faite%s" % (v["done_today"], "s" if v["done_today"] > 1 else ""), tb, cid="taches", det=det.get("taches")))
     c.append(card("À refaire", "".join('<div class="row it"><span class="l late">%s</span><span class="r">%s</span></div>' % (
         E(o["name"]), '<span class="lg">%s</span><span class="sh">%s</span>' % (jours(o["days_since"]), ("%d j" % o["days_since"]) if o["days_since"] else "auj.")) for o in v["overdue"][:(3 if tv else 4)]) + more(len(v["overdue"]) - (3 if tv else 4)) or vide(*VIDE["recurrences"]), cid="recurrences", det=det.get("recurrences")))
@@ -359,7 +363,7 @@ def fragment(v):
         cid="missions", det=det.get("missions")))
     c.append(card("Projets à relancer|Projets", "".join('<div class="row it"><span class="l">%s</span><span class="r">%s</span></div>' % (
         E(p["name"]), "%d j" % p["days_since_progress"]) for p in v["dormant"][:(3 if tv else 4)]) + more(len(v["dormant"]) - (3 if tv else 4)) or vide(*VIDE["projets"]), cid="projets", det=det.get("projets")))
-    c.append(card("Suggestions", "".join('<div class="sug it">%s</div>' % E(x) for x in v["suggestions"][:(1 if tv else 2)]) + more(len(v["suggestions"]) - (1 if tv else 2))
+    c.append(card("Suggestions", "".join('<div class="sug it">%s</div>' % E(x) for x in v["suggestions"][:2]) + more(len(v["suggestions"]) - 2)
                   or '<div class="sub">Les suggestions arrivent une à deux fois par jour.</div>', cid="suggestions", det=det.get("suggestions")))
     foot = ('<div class="foot" id="ft">Mis à jour à %02d:%02d:%02d%s</div>' % (
         v["now"].hour, v["now"].minute, v["now"].second,
