@@ -133,6 +133,7 @@ a{color:#35e0ff;text-decoration:none}
 .xnm{margin-top:5px;height:2.3em;overflow:hidden;font-size:16px;line-height:1.15;color:#e8f6ff}
 .xd{font-size:16px;color:#35e0ff}
 .sth{float:left;width:11vh;height:11vh;margin:0 1vh .4vh 0;-webkit-mix-blend-mode:screen;mix-blend-mode:screen}
+.shp .c3{display:block;width:100%;border:1px solid rgba(53,224,255,.4)}
 .stat{display:inline-block;width:24%;vertical-align:top;margin:0 0 14px 0}
 .sv{font-size:44px;font-weight:100;color:#fff;line-height:1.1;text-shadow:0 0 12px rgba(53,224,255,.7)}
 .sv.am{color:#ffbe5c}.sv.gr{color:#4be0a0}
@@ -344,6 +345,9 @@ def fragment(v):
     c.append(card("Nutrition", '<div class="big">%s <small>/ %s kcal</small></div>%s%s%s' % (
         num(ca["value"], 0), num(ca["goal"], 0), pbar(pc, "ok" if pc <= 100 else ""), prot,
         ml or '<div class="sub"><span class="lg">Aucun repas noté. Dis-le à Jarvis</span><span class="sh">Aucun repas noté</span></div>'), cid="nutrition", det=det.get("nutrition")))
+    c.append(card("Dernière course|Course", '<div class="lf"><div class="big">6,46 <small>km</small></div><div class="sub">29 min · 4:29 /km</div></div>'
+                  '<div class="rt shp"><img class="c3" src="static/course-3d.jpg" alt=""></div><div class="clr"></div>',
+                  cid="course", det='<div class="sub">Course d\'exemple (démonstration). L\'import des courses GPX et la carte animée arrivent avec le nouveau serveur.</div>'))
     gl = [x for x in v["goals"] if x.get("metric_or_action", x.get("action")) not in sport.CLASSES]
     gshow = gl if len(gl) <= 6 else gl[:5]
     c.append(card("Objectifs", ("".join(
@@ -363,7 +367,7 @@ def fragment(v):
         cid="missions", det=det.get("missions")))
     c.append(card("Projets à relancer|Projets", "".join('<div class="row it"><span class="l">%s</span><span class="r">%s</span></div>' % (
         E(p["name"]), "%d j" % p["days_since_progress"]) for p in v["dormant"][:(3 if tv else 4)]) + more(len(v["dormant"]) - (3 if tv else 4)) or vide(*VIDE["projets"]), cid="projets", det=det.get("projets")))
-    c.append(card("Suggestions", "".join('<div class="sug it">%s</div>' % E(x) for x in v["suggestions"][:2]) + more(len(v["suggestions"]) - 2)
+    c.append(card("Suggestions", "".join('<div class="sug it">%s</div>' % E(x) for x in v["suggestions"][:(1 if tv else 2)]) + more(len(v["suggestions"]) - (1 if tv else 2))
                   or '<div class="sub">Les suggestions arrivent une à deux fois par jour.</div>', cid="suggestions", det=det.get("suggestions")))
     foot = ('<div class="foot" id="ft">Mis à jour à %02d:%02d:%02d%s</div>' % (
         v["now"].hour, v["now"].minute, v["now"].second,

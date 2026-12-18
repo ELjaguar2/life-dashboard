@@ -118,7 +118,7 @@ class H(BaseHTTPRequestHandler):
     def _static(self, fn):
         """Illustrations d'exercices (JPEG générés par l'utilisateur avec un outil d'IA) : fichiers publics, cache 24 h."""
         import re
-        p = os.path.join(os.path.dirname(sport.STATIC_EX), fn) if re.match(r"^ex/[a-z0-9-]+\.jpg$", fn) else ""
+        p = os.path.join(os.path.dirname(sport.STATIC_EX), fn) if re.match(r"^(ex/[a-z0-9-]+|course-3d)\.jpg$", fn) else ""
         if not p or not os.path.isfile(p):
             return self._send(404, {"error": "introuvable"})
         b = open(p, "rb").read()

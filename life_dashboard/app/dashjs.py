@@ -11,7 +11,7 @@ var D=document,W=window,OPEN=null,lastAct=0,lastRef=0,busy=false,fails=0,live=$(
 function $(i){return D.getElementById(i);}
 function now(){return new Date().getTime();}
 var ALIAS={sleep:'sommeil',weight:'poids',poid:'poids',tasks:'taches',task:'taches',summary:'resume',day:'resume',journee:'resume',recurring:'recurrences',
- refaire:'recurrences',projects:'projets',project:'projets',goals:'objectifs',streak:'resume',serie:'resume',calories:'nutrition',food:'nutrition',seance:'sport',sports:'sport',mission:'missions'};
+ refaire:'recurrences',projects:'projets',project:'projets',goals:'objectifs',streak:'resume',serie:'resume',calories:'nutrition',food:'nutrition',seance:'sport',sports:'sport',mission:'missions',run:'course',running:'course',footing:'course',carte:'course',map:'course',gpx:'course',derniere:'course'};
 function norm(id){id=String(id==null?'':id).toLowerCase().replace(/^#/,'');try{id=decodeURIComponent(id);}catch(e){}
  id=id.replace(/[éèêë]/g,'e').replace(/[àâ]/g,'a').replace(/[ôö]/g,'o').replace(/[ûù]/g,'u').replace(/[îï]/g,'i').replace(/ç/g,'c').replace(/[^a-z0-9]/g,'');return ALIAS[id]||id;}
 function isCard(t){return !!(t&&t.nodeType===1&&t.getAttribute('data-t')&&/(^| )card( |$)/.test(t.className));}
