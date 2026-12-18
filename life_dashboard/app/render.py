@@ -359,7 +359,7 @@ def fragment(v):
         cid="missions", det=det.get("missions")))
     c.append(card("Projets à relancer|Projets", "".join('<div class="row it"><span class="l">%s</span><span class="r">%s</span></div>' % (
         E(p["name"]), "%d j" % p["days_since_progress"]) for p in v["dormant"][:(3 if tv else 4)]) + more(len(v["dormant"]) - (3 if tv else 4)) or vide(*VIDE["projets"]), cid="projets", det=det.get("projets")))
-    c.append(card("Suggestions", "".join('<div class="sug it">%s</div>' % E(x) for x in v["suggestions"][:2]) + more(len(v["suggestions"]) - 2)
+    c.append(card("Suggestions", "".join('<div class="sug it">%s</div>' % E(x) for x in v["suggestions"][:(1 if tv else 2)]) + more(len(v["suggestions"]) - (1 if tv else 2))
                   or '<div class="sub">Les suggestions arrivent une à deux fois par jour.</div>', cid="suggestions", det=det.get("suggestions")))
     foot = ('<div class="foot" id="ft">Mis à jour à %02d:%02d:%02d%s</div>' % (
         v["now"].hour, v["now"].minute, v["now"].second,
