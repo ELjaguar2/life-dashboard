@@ -162,3 +162,8 @@ body.tv.dash{font-size:2.3vh}
 .dash .cbox.wide{margin-top:0}
 .dash .labs{margin-top:0;line-height:1.1}
 }
+/* Mode télé en 960x540 (déclenche aussi les règles « petit panneau ») : Suggestions = 1 suggestion sur 2 lignes, « +N » en haut à droite de la carte */
+@media (min-aspect-ratio:5/4){
+.tv #c-suggestions .sug{max-height:6.6vh;-webkit-line-clamp:2;line-clamp:2;margin-right:5vh}
+.tv #c-suggestions .mo{position:absolute;right:1vw;top:.7vh;margin:0}
+}
