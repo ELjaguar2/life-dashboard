@@ -192,3 +192,4 @@ body.tv.dash{font-size:2.3vh}
 @media (min-aspect-ratio:5/4) and (max-height:560px){.dash #c-course .sub.ex{display:none}}
 @media (min-aspect-ratio:5/4) and (max-height:560px){.dash #c-course .lf{width:55%}.dash #c-course .rt{width:43%}.dash #c-course .sub{font-size:2.2vh;letter-spacing:0}}
 @media (min-aspect-ratio:5/4) and (max-width:700px){.dash #c-course .lf{width:50%}.dash #c-course .rt{width:48%}.dash #c-course .sub{font-size:1.9vh}}
+@media (min-aspect-ratio:5/4) and (max-width:700px){.dash #c-course .rt{display:none}.dash #c-course .lf{width:100%}.dash #c-course .sub{font-size:2.5vh}.dash #c-sport .mini .nm{font-size:1.45vh}.dash #c-sport .rt .mini{padding:0}.tv #c-suggestions .mo{position:static;margin:.3vh 0 0}.tv #c-suggestions .sug{margin-right:0}}
