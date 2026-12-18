@@ -70,6 +70,7 @@ a{color:#35e0ff;text-decoration:none}
 @keyframes fl{0%{opacity:.85}100%{opacity:0}}
 /* TV : la bande d'écoute de Jarvis occupe le bas à droite : les boutons restent dans la moitié gauche */
 .tv .nav{right:50%}
+.tv .main{padding-bottom:10vmin}
 @media (max-aspect-ratio:1/1){.lc,.rc{float:none;width:100%}.rc{margin-bottom:2vmin}.exi{max-width:44vh}.lc{text-align:center}}
 @media (max-height:850px) and (min-width:900px){.tmr{font-size:15vmin}.seg{font-size:7.5vmin;margin-top:.5vmin}.exn{font-size:4.6vmin}.exd{font-size:4vmin;margin-top:.4vmin}
  .tag{font-size:2.8vmin;margin-top:.4vmin}.b.p{padding:3vmin 2vmin}.setn{font-size:8.5vmin}.main{padding-top:1vmin}.ok{margin:1.5vmin 0}}

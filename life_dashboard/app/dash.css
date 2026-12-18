@@ -186,7 +186,7 @@ body.tv.dash{font-size:2.3vh}
 .tv #c-taches .task{font-size:2.5vh}
 }
 @media (min-aspect-ratio:5/4) and (max-width:700px){.tv #c-suggestions{height:-webkit-calc(25% - 1vh);height:calc(25% - 1vh)}}
-@media (min-aspect-ratio:5/4) and (max-width:700px){.dash #c-sport .rt .mini{padding:0}.dash #c-sport .mini .nm{overflow:visible;text-overflow:clip;letter-spacing:0;font-size:2.4vh}}
+@media (min-aspect-ratio:5/4) and (max-width:700px){.dash #c-sport .lf{width:40%}.dash #c-sport .rt{width:58%}.dash #c-sport .rt .mini{padding:0 .3vh}.dash #c-sport .mini .nm{overflow:visible;text-overflow:clip;letter-spacing:0;font-size:2.4vh}}
 /* Pi (sans carte Course) : Suggestions garde sa taille normale (colonne 2, la bulle Jarvis est en bas à droite) */
 @media (min-aspect-ratio:5/4){.tv #c-suggestions{width:-webkit-calc(25% - 1vh);width:calc(25% - 1vh);height:-webkit-calc(25% - 1vh);height:calc(25% - 1vh)}
 .tv #c-suggestions .sug{max-height:none;margin-right:0}.tv #c-suggestions .mo{position:static;margin:.4vh 0 0 0}}
